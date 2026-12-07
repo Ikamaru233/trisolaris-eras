@@ -21,6 +21,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -71,6 +73,16 @@ public final class EraManager {
         }
 
         EraSavedData data = EraSavedData.get(level);
+
+        // Ensure nextEraDurationTicks is initialized on brand-new or migrated worlds
+        if (data.getNextEraDurationTicks() <= 0) {
+            boolean soloInit = isSoloProtected(onlinePlayers.size());
+            Era nextEraInit = EraRegistry.getOrDefault(data.getNextEraId());
+            int preRolled = data.isSingleStarMode()
+                    ? ServerConfig.getStableEraDurationTicks()
+                    : rollEraDurationTicks(nextEraInit, data, soloInit, level.random);
+            data.setNextEraDurationTicks(preRolled);
+        }
 
         // Enforce Single-Star permanent Stable Era equilibrium unless temporarily overridden by manual Stellar tuning
         if (data.isSingleStarMode() && !data.isSingleStarTempOverride() && !StableEra.ID.equals(data.getCurrentEraId())) {
@@ -150,12 +162,29 @@ public final class EraManager {
         int remaining = data.getRemainingTicks() - 1;
         data.setRemainingTicks(remaining);
 
+        // Fire a one-shot astronomical omen alert when entering the clamped 30s..90s transition window under calendar fog
+        if (!data.isOmenAlertSent() && remaining > 0) {
+            int omenWindow = EraSavedData.computeOmenWindowTicks(data.getTotalEraTicks());
+            if (remaining <= omenWindow) {
+                data.setOmenAlertSent(true);
+                if (EraSavedData.computeCalendarPrecision(data) < EraSavedData.PRECISION_EXACT) {
+                    Component warn = Component.translatable("message.trisolaris_eras.omen_imminent")
+                            .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
+                    for (ServerPlayer player : onlinePlayers) {
+                        player.displayClientMessage(warn, true);
+                        player.playNotifySound(SoundEvents.BELL_RESONATE, SoundSource.AMBIENT, 0.7f, 0.55f);
+                    }
+                    syncAllPlayers(server, data);
+                }
+            }
+        }
+
         if (remaining <= 0) {
             if (data.isSingleStarMode() && data.isSingleStarTempOverride()) {
                 data.setSingleStarTempOverride(false);
-                transitionToEra(level, data, StableEra.ID, false, false);
+                transitionToEra(level, data, StableEra.ID, false, false, false);
             } else {
-                transitionToEra(level, data, data.getNextEraId(), true, false);
+                transitionToEra(level, data, data.getNextEraId(), true, false, true);
             }
         } else if (level.getGameTime() % 20 == 0) {
             syncAllPlayers(server, data);
@@ -377,6 +406,65 @@ public final class EraManager {
         return false;
     }
 
+    /**
+     * Rolls a Three-Body-style era duration using a triangular distribution scaled by server tech progress,
+     * world chaos level, and solo-protection safety caps.
+     */
+    public static int rollEraDurationTicks(Era era, EraSavedData data, boolean soloProtected, RandomSource random) {
+        int base = Math.max(100, era.getDefaultDurationTicks());
+        if (!ServerConfig.randomizeEraDurations() || data.isSingleStarMode()) {
+            return base;
+        }
+        boolean chaotic = EraRegistry.isChaotic(era.getId());
+        double cfgMin = chaotic ? ServerConfig.getChaoticDurationMinMultiplier() : ServerConfig.getStableDurationMinMultiplier();
+        double cfgMax = chaotic ? ServerConfig.getChaoticDurationMaxMultiplier() : ServerConfig.getStableDurationMaxMultiplier();
+        double minMul = Math.min(cfgMin, cfgMax);
+        double maxMul = Math.max(cfgMin, cfgMax);
+
+        // Smoothly scale randomness envelope with server tech progress (T0/T1 early protection -> T2+ full tension)
+        if (ServerConfig.scaleRandomnessWithTech()) {
+            int unlocked = data.getUnlockedResearch().size();
+            double earlyMin = chaotic ? Math.max(minMul, 0.55) : Math.max(minMul, 0.85);
+            double earlyMax = chaotic ? Math.min(maxMul, 1.00) : Math.min(maxMul, 1.30);
+            if (unlocked <= 2) {
+                minMul = earlyMin;
+                maxMul = earlyMax;
+            } else if (unlocked < 6) {
+                double t = (unlocked - 2) / 4.0;
+                minMul = Mth.lerp(t, earlyMin, minMul);
+                maxMul = Mth.lerp(t, earlyMax, maxMul);
+            }
+        }
+
+        // Chaos level widens variance and nudges high-chaos Stable Eras slightly shorter
+        float chaosNorm = Mth.clamp(data.getChaosLevel() / 85.0f, 0.0f, 1.0f);
+        double varianceFactor = 0.55 + 0.45 * chaosNorm;
+        double center = (minMul + maxMul) * 0.5;
+        if (!chaotic && chaosNorm > 0.4f && !soloProtected) {
+            center -= (chaosNorm - 0.4f) * 0.20;
+        }
+        double halfSpan = Math.max(0.05, (maxMul - minMul) * 0.5 * varianceFactor);
+        double effMin = Math.max(minMul, center - halfSpan);
+        double effMax = Math.min(maxMul, center + halfSpan);
+
+        // Solo protection hard-caps chaotic eras so a solo player is never trapped in marathon hazards
+        if (soloProtected && chaotic) {
+            effMax = Math.min(effMax, 1.15);
+        }
+        if (effMin > effMax) {
+            effMin = effMax;
+        }
+
+        // Triangular distribution: average of 2 uniforms clusters near center while allowing dramatic rare extremes
+        double tri = (random.nextDouble() + random.nextDouble()) * 0.5;
+        double mul = effMin + (effMax - effMin) * tri;
+        int rawTicks = (int) Math.round(base * mul);
+        if (base >= 200) {
+            return Math.max(100, ((rawTicks + 50) / 100) * 100);
+        }
+        return Math.max(100, rawTicks);
+    }
+
     public static void transitionToEra(
             ServerLevel overworld,
             EraSavedData data,
@@ -384,8 +472,21 @@ public final class EraManager {
             boolean fluctuateChaos,
             boolean silentBroadcast
     ) {
+        transitionToEra(overworld, data, targetEraId, fluctuateChaos, silentBroadcast, true);
+    }
+
+    public static void transitionToEra(
+            ServerLevel overworld,
+            EraSavedData data,
+            ResourceLocation targetEraId,
+            boolean fluctuateChaos,
+            boolean silentBroadcast,
+            boolean allowRandomizedDuration
+    ) {
         MinecraftServer server = overworld.getServer();
         ResourceLocation previousId = data.getCurrentEraId();
+        ResourceLocation scheduledNextId = data.getNextEraId();
+        int scheduledNextTicks = data.getNextEraDurationTicks();
 
         EraChangeEvent.Pre pre = new EraChangeEvent.Pre(overworld, previousId, targetEraId);
         if (NeoForge.EVENT_BUS.post(pre).isCanceled()) {
@@ -409,6 +510,7 @@ public final class EraManager {
         data.setFastForwardTicks(0);
         data.setForecastDecoded(false);
         data.setAstralDecodeProgress(0);
+        data.setOmenAlertSent(false);
         data.setCurrentEraId(newEra.getId());
         if (StableEra.ID.equals(newEra.getId())) {
             data.setSingleStarTempOverride(false);
@@ -435,13 +537,27 @@ public final class EraManager {
             }
         }
 
-        if (data.isSingleStarMode()) {
-            data.setNextEraId(StableEra.ID);
+        // Determine duration for the newly entered era (reusing pre-rolled duration if transitioning as scheduled)
+        int duration;
+        if (!allowRandomizedDuration || !ServerConfig.randomizeEraDurations() || data.isSingleStarMode()) {
+            duration = Math.max(100, newEra.getDefaultDurationTicks());
+        } else if (scheduledNextTicks > 0 && newEra.getId().equals(scheduledNextId)) {
+            duration = scheduledNextTicks;
         } else {
-            data.setNextEraId(EraRegistry.pickNextEra(newEra.getId(), data.getChaosLevel(), soloProtected, overworld.random));
+            duration = rollEraDurationTicks(newEra, data, soloProtected, overworld.random);
         }
 
-        int duration = newEra.getDefaultDurationTicks();
+        // Schedule and pre-roll the upcoming era so T4 Unified Field can accurately classify its length
+        if (data.isSingleStarMode()) {
+            data.setNextEraId(StableEra.ID);
+            data.setNextEraDurationTicks(ServerConfig.getStableEraDurationTicks());
+        } else {
+            ResourceLocation upcomingId = EraRegistry.pickNextEra(newEra.getId(), data.getChaosLevel(), soloProtected, overworld.random);
+            data.setNextEraId(upcomingId);
+            Era upcomingEra = EraRegistry.getOrDefault(upcomingId);
+            data.setNextEraDurationTicks(rollEraDurationTicks(upcomingEra, data, soloProtected, overworld.random));
+        }
+
         data.setTotalEraTicks(duration);
         data.setRemainingTicks(duration);
 

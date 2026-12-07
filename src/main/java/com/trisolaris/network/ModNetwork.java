@@ -32,7 +32,7 @@ import java.util.HashSet;
 import java.util.List;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "4";
+    private static final String PROTOCOL_VERSION = "5";
 
     private ModNetwork() {
     }
@@ -61,7 +61,8 @@ public final class ModNetwork {
                 payload.chaosLevel(), payload.fastForwardActive(), payload.singleStarMode(),
                 payload.singleStarTempOverride(), payload.chaosLockBroken(), payload.greatRipActive(),
                 payload.forecastDecoded(), payload.soloProtected(), payload.chaosTelemetryUnlocked(),
-                payload.lastChaosDelta(), payload.outpostAlertCount(), payload.totalFlops(), payload.astralDecodeProgress()
+                payload.lastChaosDelta(), payload.outpostAlertCount(), payload.totalFlops(),
+                payload.astralDecodeProgress(), payload.calendarPrecision(), payload.nextDurationClass()
         ));
     }
 
@@ -222,7 +223,9 @@ public final class ModNetwork {
                 data.getChaosLevel(), data.isFastForwardActive(), data.isSingleStarMode(),
                 data.isSingleStarTempOverride(), data.isChaosLockBroken(), data.isGreatRipActive(),
                 data.isForecastVisible(), EraManager.isSoloProtected(online), telemetryUnlocked,
-                data.getLastChaosDelta(), data.getOutpostAlertCount(), data.getTotalFlops(), data.getAstralDecodeProgress()
+                data.getLastChaosDelta(), data.getOutpostAlertCount(), data.getTotalFlops(),
+                data.getAstralDecodeProgress(), EraSavedData.computeCalendarPrecision(data),
+                EraSavedData.computeNextDurationClass(data)
         );
     }
 

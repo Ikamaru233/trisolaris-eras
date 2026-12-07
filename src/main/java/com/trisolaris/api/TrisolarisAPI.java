@@ -69,6 +69,11 @@ public final class TrisolarisAPI {
         if (enabled) {
             GreatRipManager.stopGreatRip(overworld, d, false);
             EraManager.transitionToEra(overworld, d, StableEra.ID, false, true);
+        } else if (StableEra.ID.equals(d.getCurrentEraId()) && StableEra.ID.equals(d.getNextEraId())) {
+            boolean solo = EraManager.isSoloProtected(overworld.getServer().getPlayerList().getPlayers().size());
+            ResourceLocation nextId = EraRegistry.pickNextEra(StableEra.ID, d.getChaosLevel(), solo, overworld.random);
+            d.setNextEraId(nextId);
+            d.setNextEraDurationTicks(EraManager.rollEraDurationTicks(EraRegistry.getOrDefault(nextId), d, solo, overworld.random));
         }
         ModNetwork.syncWorldToAll(overworld.getServer(), d);
     }

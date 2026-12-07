@@ -5,8 +5,11 @@ import com.trisolaris.block.ModEnergyStorage;
 import com.trisolaris.block.OrientableMachineBlock;
 import com.trisolaris.block.TieredMachineBlock;
 import com.trisolaris.data.EraSavedData;
+import com.trisolaris.era.EraManager;
+import com.trisolaris.era.EraRegistry;
 import com.trisolaris.network.ModNetwork;
 import com.trisolaris.registry.ModBlockEntities;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -103,6 +106,36 @@ public class ElectronicSupercomputerBlockEntity extends BlockEntity implements M
             data.putComputeNode(new EraSavedData.ComputeNodeRecord(
                     pos, sl.dimension().location().toString(), be.currentFlops, true, false, powered
             ));
+
+            // T3 Silicon Supercomputing enables powered Electronic Supercomputers to automatically decode the era calendar!
+            if (powered && be.upgraded && !data.isCycleDecoded() && !data.isSingleStarMode()) {
+                int step = switch (tier) {
+                    case 2 -> 4;
+                    case 3 -> 7;
+                    default -> 2;
+                };
+                if (data.isResearchUnlocked(EraSavedData.RESEARCH_UNIFIED_FIELD)) {
+                    step *= 2;
+                }
+                int nextProg = Math.min(100, data.getAstralDecodeProgress() + step);
+                data.setAstralDecodeProgress(nextProg);
+                if (nextProg >= 100) {
+                    data.setForecastDecoded(true);
+                    Component nextEraName = EraRegistry.getOrDefault(data.getNextEraId()).getDisplayName();
+                    EraManager.broadcastMessage(sl.getServer(),
+                            Component.translatable("message.trisolaris_eras.decode_complete", nextEraName)
+                                    .withStyle(ChatFormatting.AQUA));
+                    if (data.hasAnyCartographer()) {
+                        int rx = pos.getX() + (sl.random.nextBoolean() ? 1 : -1) * (120 + sl.random.nextInt(380));
+                        int rz = pos.getZ() + (sl.random.nextBoolean() ? 1 : -1) * (120 + sl.random.nextInt(380));
+                        int ry = sl.random.nextBoolean() ? -48 : 196;
+                        EraManager.broadcastMessage(sl.getServer(),
+                                Component.translatable("message.trisolaris_eras.cartographer_broadcast", rx, ry, rz)
+                                        .withStyle(ChatFormatting.GREEN));
+                    }
+                    ModNetwork.syncWorldToAll(sl.getServer(), data);
+                }
+            }
         }
 
         if (state.getValue(OrientableMachineBlock.ACTIVE) != powered) {

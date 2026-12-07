@@ -184,7 +184,8 @@ public class StellarManipulatorBlockEntity extends BlockEntity implements MenuPr
         } else {
             data.setSingleStarTempOverride(false);
         }
-        EraManager.transitionToEra(overworld, data, eraId, false, false);
+        // Manual stellar tuning always applies steady baseline duration (no random shrinking)
+        EraManager.transitionToEra(overworld, data, eraId, false, false, false);
         sl.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0f, 1.1f);
     }
 

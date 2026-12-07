@@ -100,12 +100,20 @@ public final class EraCommands {
         Era next = EraRegistry.getOrDefault(data.getNextEraId());
         int totalSeconds = data.getRemainingTicks() / 20;
         String timeStr = String.format("%02d:%02d", totalSeconds / 60, totalSeconds % 60);
+        int totalEraSec = data.getTotalEraTicks() / 20;
+        String totalStr = String.format("%02d:%02d", totalEraSec / 60, totalEraSec % 60);
+        int nextDurSec = data.getNextEraDurationTicks() / 20;
+        String nextDurStr = nextDurSec > 0 ? String.format("%02d:%02d", nextDurSec / 60, nextDurSec % 60) : "default";
         int onlineCount = source.getServer().getPlayerList().getPlayers().size();
+        int precision = EraSavedData.computeCalendarPrecision(data);
+        int durClass = EraSavedData.computeNextDurationClass(data);
 
         source.sendSuccess(() -> Component.literal(String.format(
-                "[Trisolaris] Era=%s (%s) | Next=%s | Chaos=%.1f%%/%.0f%% | SingleStar=%s | Rip=%s | Solo=%s | FLOPS=%d | Outposts=%d (Alerts=%d) | Research=%d/%d",
-                current.getId().getPath(), timeStr, next.getId().getPath(),
-                data.getChaosLevel(), data.getChaosCap(), data.isSingleStarMode(), data.isGreatRipActive(),
+                "[Trisolaris] Era=%s (%s/%s, Prec=%d) | Next=%s (%s, Class=%d) | Chaos=%.1f%%/%.0f%% | SingleStar=%s (Temp=%s) | Rip=%s | Solo=%s | FLOPS=%d | Outposts=%d (Alerts=%d) | Research=%d/%d",
+                current.getId().getPath(), timeStr, totalStr, precision,
+                next.getId().getPath(), nextDurStr, durClass,
+                data.getChaosLevel(), data.getChaosCap(),
+                data.isSingleStarMode(), data.isSingleStarTempOverride(), data.isGreatRipActive(),
                 EraManager.isSoloProtected(onlineCount), data.getTotalFlops(),
                 data.getOutposts().size(), data.getOutpostAlertCount(),
                 data.getUnlockedResearch().size(), ResearchManager.getAllNodes().size()
@@ -146,6 +154,9 @@ public final class EraCommands {
         int ticks = Math.max(0, seconds * 20);
         data.setRemainingTicks(ticks);
         if (ticks > data.getTotalEraTicks()) data.setTotalEraTicks(ticks);
+        if (ticks > EraSavedData.computeOmenWindowTicks(data.getTotalEraTicks())) {
+            data.setOmenAlertSent(false);
+        }
         ModNetwork.syncWorldToAll(source.getServer(), data);
         source.sendSuccess(() -> Component.literal("Set remaining era time to " + seconds + "s").withStyle(ChatFormatting.GREEN), true);
         return 1;

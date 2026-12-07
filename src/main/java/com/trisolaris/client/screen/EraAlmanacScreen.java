@@ -3,6 +3,7 @@ package com.trisolaris.client.screen;
 import com.trisolaris.TrisolarisErasMod;
 import com.trisolaris.client.ClientEraState;
 import com.trisolaris.client.EraHudOverlay;
+import com.trisolaris.data.EraSavedData;
 import com.trisolaris.data.OutpostFault;
 import com.trisolaris.network.AlmanacBroadcastPayload;
 import com.trisolaris.network.AlmanacSnapshotPayload;
@@ -144,14 +145,27 @@ public class EraAlmanacScreen extends Screen {
     private void renderOverviewTab(GuiGraphics g, int x, int y) {
         ResourceLocation cur = ClientEraState.getCurrentEraId();
         Component curName = EraHudOverlay.eraDisplayName(cur);
-        Component nextName = ClientEraState.isForecastDecoded()
+        Component nextBase = ClientEraState.isForecastDecoded()
                 ? EraHudOverlay.eraDisplayName(ClientEraState.getNextEraId())
                 : Component.translatable("era.trisolaris_eras.unknown");
+        Component nextName = nextBase;
+        if (ClientEraState.isForecastDecoded()) {
+            int durClass = ClientEraState.getNextDurationClass();
+            if (durClass == EraSavedData.DURATION_CLASS_SHORT) {
+                nextName = nextBase.copy().append(Component.translatable("gui.trisolaris_eras.almanac.overview.dur_short"));
+            } else if (durClass == EraSavedData.DURATION_CLASS_NORMAL) {
+                nextName = nextBase.copy().append(Component.translatable("gui.trisolaris_eras.almanac.overview.dur_normal"));
+            } else if (durClass == EraSavedData.DURATION_CLASS_LONG) {
+                nextName = nextBase.copy().append(Component.translatable("gui.trisolaris_eras.almanac.overview.dur_long"));
+            }
+        }
+
+        Component remainingComp = formatAlmanacRemaining();
 
         g.drawString(font, ellipsize(font, Component.translatable("gui.trisolaris_eras.almanac.overview.current_era", curName).getString(), CONTENT_MAX_W),
                 x, y, EraHudOverlay.eraAccentColor(cur), false);
-        g.drawString(font, ellipsize(font, Component.translatable("gui.trisolaris_eras.almanac.overview.remaining",
-                EraHudOverlay.formatTicksAsMmSs(ClientEraState.getRemainingTicks())).getString(), CONTENT_MAX_W), x, y + 14, 0xFFE2E8F0, false);
+        g.drawString(font, ellipsize(font, Component.translatable("gui.trisolaris_eras.almanac.overview.remaining", remainingComp).getString(), CONTENT_MAX_W),
+                x, y + 14, 0xFFE2E8F0, false);
         g.drawString(font, ellipsize(font, Component.translatable("gui.trisolaris_eras.almanac.overview.next_era", nextName).getString(), CONTENT_MAX_W),
                 x, y + 28, 0xFF7DD3FC, false);
         g.drawString(font, ellipsize(font, Component.translatable("gui.trisolaris_eras.almanac.overview.decode",
@@ -187,6 +201,34 @@ public class EraAlmanacScreen extends Screen {
                 : Component.translatable("gui.trisolaris_eras.almanac.overview.alerts_ok");
         g.drawString(font, ellipsize(font, Component.translatable("gui.trisolaris_eras.almanac.overview.alerts", alertComp).getString(), CONTENT_MAX_W),
                 x, y + 104, 0xFFFFFFFF, false);
+    }
+
+    private static Component formatAlmanacRemaining() {
+        int precision = ClientEraState.getCalendarPrecision();
+        int rem = ClientEraState.getRemainingTicks();
+        int tot = Math.max(1, ClientEraState.getTotalEraTicks());
+        boolean inOmen = ClientEraState.isInOmenWindow();
+        return switch (precision) {
+            case EraSavedData.PRECISION_ETERNAL -> Component.translatable("gui.trisolaris_eras.almanac.overview.timer_eternal");
+            case EraSavedData.PRECISION_EXACT -> Component.literal(EraHudOverlay.formatTicksAsMmSs(rem));
+            case EraSavedData.PRECISION_MINUTE -> rem <= 2400
+                    ? Component.literal(EraHudOverlay.formatTicksAsMmSs(rem))
+                    : Component.translatable("gui.trisolaris_eras.almanac.overview.timer_minute", EraHudOverlay.formatMinuteEstimate(rem));
+            case EraSavedData.PRECISION_COARSE -> Component.translatable("gui.trisolaris_eras.almanac.overview.timer_coarse",
+                    EraHudOverlay.formatCoarseBucket(rem, inOmen));
+            default -> {
+                if (inOmen) {
+                    yield Component.translatable("gui.trisolaris_eras.almanac.overview.timer_imminent");
+                }
+                if (ClientEraState.isChaosTelemetryUnlocked()) {
+                    float ratio = rem / (float) tot;
+                    if (ratio > 0.66f) yield Component.translatable("gui.trisolaris_eras.almanac.overview.timer_orrery_early");
+                    if (ratio > 0.30f) yield Component.translatable("gui.trisolaris_eras.almanac.overview.timer_orrery_mid");
+                    yield Component.translatable("gui.trisolaris_eras.almanac.overview.timer_orrery_late");
+                }
+                yield Component.translatable("gui.trisolaris_eras.almanac.overview.timer_blind");
+            }
+        };
     }
 
     private void renderOutpostsTab(GuiGraphics g, int x, int y) {

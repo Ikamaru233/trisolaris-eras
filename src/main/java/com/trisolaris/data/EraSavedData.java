@@ -38,6 +38,19 @@ public class EraSavedData extends SavedData {
             ResourceLocation.fromNamespaceAndPath(TrisolarisErasMod.MODID, "unified_field_theory");
     public static final ResourceLocation RESEARCH_STELLAR_FORECAST =
             ResourceLocation.fromNamespaceAndPath(TrisolarisErasMod.MODID, "stellar_forecast");
+    public static final ResourceLocation RESEARCH_SILICON_COMPUTE =
+            ResourceLocation.fromNamespaceAndPath(TrisolarisErasMod.MODID, "silicon_compute");
+
+    public static final int PRECISION_BLIND = 0;
+    public static final int PRECISION_COARSE = 1;
+    public static final int PRECISION_MINUTE = 2;
+    public static final int PRECISION_EXACT = 3;
+    public static final int PRECISION_ETERNAL = 4;
+
+    public static final int DURATION_CLASS_HIDDEN = 0;
+    public static final int DURATION_CLASS_SHORT = 1;
+    public static final int DURATION_CLASS_NORMAL = 2;
+    public static final int DURATION_CLASS_LONG = 3;
 
     public static final SavedData.Factory<EraSavedData> FACTORY = new SavedData.Factory<>(
             EraSavedData::new,
@@ -49,6 +62,8 @@ public class EraSavedData extends SavedData {
     private ResourceLocation nextEraId;
     private int remainingTicks;
     private int totalEraTicks;
+    private int nextEraDurationTicks;
+    private boolean omenAlertSent;
     private float chaosLevel;
     private boolean firstStableEra;
     private boolean chaosLockBroken;
@@ -87,6 +102,8 @@ public class EraSavedData extends SavedData {
         int initialDuration = (int) Math.round(ServerConfig.getStableEraDurationTicks() * ServerConfig.getFirstStableEraMultiplier());
         this.remainingTicks = Math.max(100, initialDuration);
         this.totalEraTicks = Math.max(100, initialDuration);
+        this.nextEraDurationTicks = 0;
+        this.omenAlertSent = false;
         this.chaosLevel = 0.0f;
         this.chaosLockBroken = false;
         this.singleStarMode = false;
@@ -113,6 +130,8 @@ public class EraSavedData extends SavedData {
         }
         if (tag.contains("totalEraTicks")) data.totalEraTicks = Math.max(1, tag.getInt("totalEraTicks"));
         if (tag.contains("remainingTicks")) data.remainingTicks = Math.max(0, tag.getInt("remainingTicks"));
+        if (tag.contains("nextEraDurationTicks")) data.nextEraDurationTicks = Math.max(0, tag.getInt("nextEraDurationTicks"));
+        if (tag.contains("omenAlertSent")) data.omenAlertSent = tag.getBoolean("omenAlertSent");
         if (tag.contains("firstStableEra")) data.firstStableEra = tag.getBoolean("firstStableEra");
         if (tag.contains("chaosLockBroken")) data.chaosLockBroken = tag.getBoolean("chaosLockBroken");
         if (tag.contains("singleStarMode")) data.singleStarMode = tag.getBoolean("singleStarMode");
@@ -195,6 +214,8 @@ public class EraSavedData extends SavedData {
         tag.putString("nextEraId", this.nextEraId.toString());
         tag.putInt("remainingTicks", this.remainingTicks);
         tag.putInt("totalEraTicks", this.totalEraTicks);
+        tag.putInt("nextEraDurationTicks", this.nextEraDurationTicks);
+        tag.putBoolean("omenAlertSent", this.omenAlertSent);
         tag.putFloat("chaosLevel", this.chaosLevel);
         tag.putBoolean("firstStableEra", this.firstStableEra);
         tag.putBoolean("chaosLockBroken", this.chaosLockBroken);
@@ -304,6 +325,78 @@ public class EraSavedData extends SavedData {
     public int getTotalEraTicks() { return this.totalEraTicks; }
     public void setTotalEraTicks(int ticks) { this.totalEraTicks = Math.max(1, ticks); setDirty(); }
 
+    public int getNextEraDurationTicks() { return this.nextEraDurationTicks; }
+    public void setNextEraDurationTicks(int ticks) { this.nextEraDurationTicks = Math.max(0, ticks); setDirty(); }
+
+    public boolean isOmenAlertSent() { return this.omenAlertSent; }
+    public void setOmenAlertSent(boolean sent) { this.omenAlertSent = sent; setDirty(); }
+
+    /**
+     * Clamped astronomical omen window (30s..90s, capped at half the era for ultra-short custom configs).
+     */
+    public static int computeOmenWindowTicks(int totalEraTicks) {
+        if (totalEraTicks <= 0) {
+            return 0;
+        }
+        int tenPct = Math.round(totalEraTicks * 0.10f);
+        int clamped = Mth.clamp(tenPct, 600, 1800);
+        return Math.min(clamped, Math.max(1, totalEraTicks / 2));
+    }
+
+    /**
+     * Computes server-authoritative calendar display precision (0=Blind .. 4=Eternal)
+     * tied to world mode, cycle astral decoding, and unlocked research tier.
+     */
+    public static int computeCalendarPrecision(EraSavedData data) {
+        if (data.isSingleStarMode() && !data.isSingleStarTempOverride()) {
+            return PRECISION_ETERNAL;
+        }
+        if (data.isSingleStarMode() && data.isSingleStarTempOverride()) {
+            return PRECISION_EXACT;
+        }
+        ServerConfig.CalendarFogMode mode = ServerConfig.getCalendarFogMode();
+        if (mode == ServerConfig.CalendarFogMode.OFF) {
+            return PRECISION_EXACT;
+        }
+        if (data.isFirstStableEra() && ServerConfig.exemptFirstStableEraFromFog()) {
+            return PRECISION_EXACT;
+        }
+        if (data.isCycleDecoded() || data.isResearchUnlocked(RESEARCH_UNIFIED_FIELD)) {
+            return PRECISION_EXACT;
+        }
+        if (mode == ServerConfig.CalendarFogMode.T1_UNLOCK) {
+            return data.isResearchUnlocked(RESEARCH_STELLAR_FORECAST) ? PRECISION_EXACT : PRECISION_BLIND;
+        }
+        // PROGRESSIVE tech-linked calendar ladder
+        if (data.isResearchUnlocked(RESEARCH_SILICON_COMPUTE)) {
+            return PRECISION_MINUTE;
+        }
+        if (data.isResearchUnlocked(RESEARCH_STELLAR_FORECAST)) {
+            return PRECISION_COARSE;
+        }
+        return PRECISION_BLIND;
+    }
+
+    /**
+     * Computes T4 Unified Field upcoming era length classification (0=Hidden, 1=Short, 2=Normal, 3=Long).
+     */
+    public static int computeNextDurationClass(EraSavedData data) {
+        if (data.isSingleStarMode()
+                || !ServerConfig.randomizeEraDurations()
+                || !data.isResearchUnlocked(RESEARCH_UNIFIED_FIELD)) {
+            return DURATION_CLASS_HIDDEN;
+        }
+        int nextTicks = data.getNextEraDurationTicks();
+        int baseTicks = com.trisolaris.era.EraRegistry.getOrDefault(data.getNextEraId()).getDefaultDurationTicks();
+        if (nextTicks <= 0 || baseTicks <= 0) {
+            return DURATION_CLASS_NORMAL;
+        }
+        double ratio = nextTicks / (double) baseTicks;
+        if (ratio <= 0.78) return DURATION_CLASS_SHORT;
+        if (ratio >= 1.22) return DURATION_CLASS_LONG;
+        return DURATION_CLASS_NORMAL;
+    }
+
     public float getChaosCap() {
         return this.chaosLockBroken ? HARD_MAX_CHAOS : ServerConfig.getNaturalChaosCap();
     }
@@ -392,9 +485,11 @@ public class EraSavedData extends SavedData {
         return this.forecastDecoded;
     }
 
-    /** Whether players can see the next era forecast (decoded this cycle OR T1 stellar_forecast unlocked). */
+    /** Whether players can see the next era forecast (decoded this cycle, T1 stellar_forecast, or T4 unified_field_theory). */
     public boolean isForecastVisible() {
-        return this.forecastDecoded || isResearchUnlocked(RESEARCH_STELLAR_FORECAST);
+        return this.forecastDecoded
+                || isResearchUnlocked(RESEARCH_STELLAR_FORECAST)
+                || isResearchUnlocked(RESEARCH_UNIFIED_FIELD);
     }
 
     /** Backwards-compatible alias for {@link #isForecastVisible()}. */

@@ -216,7 +216,7 @@ public class ThreeSunSkyRenderer extends DimensionSpecialEffects.OverworldEffect
         double continuousDays = (level.getDayTime() + smoothTick) / 24000.0 - 0.25;
 
         float starAlpha = Math.max(level.getStarBrightness(partialTick), minStars) * rainFade;
-        if (starAlpha > 0.01f) {
+        if (starAlpha > 0.025f) {
             renderStars(poseStack, dayAngle, starAlpha);
         }
 
@@ -401,6 +401,7 @@ public class ThreeSunSkyRenderer extends DimensionSpecialEffects.OverworldEffect
         Matrix4f matrix = poseStack.last().pose();
         BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
+        boolean anyStar = false;
         for (float[] star : STAR_POSITIONS) {
             float dx = star[0], dy = star[1], dz = star[2], size = star[3];
             float cx = dx * 100.0f, cy = dy * 100.0f, cz = dz * 100.0f;
@@ -414,13 +415,21 @@ public class ThreeSunSkyRenderer extends DimensionSpecialEffects.OverworldEffect
             float sAlpha = Mth.clamp(alpha * star[4] * horizonFade, 0.0f, 1.0f);
             if (sAlpha <= 0.02f) continue;
 
+            anyStar = true;
             buffer.addVertex(matrix, cx + (-ux - vx) * size, cy + (-uy - vy) * size, cz + (-uz - vz) * size).setColor(0.92f, 0.95f, 1.0f, sAlpha);
             buffer.addVertex(matrix, cx + (ux - vx) * size, cy + (uy - vy) * size, cz + (uz - vz) * size).setColor(0.92f, 0.95f, 1.0f, sAlpha);
             buffer.addVertex(matrix, cx + (ux + vx) * size, cy + (uy + vy) * size, cz + (uz + vz) * size).setColor(0.92f, 0.95f, 1.0f, sAlpha);
             buffer.addVertex(matrix, cx + (-ux + vx) * size, cy + (-uy + vy) * size, cz + (-uz + vz) * size).setColor(0.92f, 0.95f, 1.0f, sAlpha);
         }
 
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
+        var mesh = buffer.build();
+        if (mesh != null) {
+            if (anyStar) {
+                BufferUploader.drawWithShader(mesh);
+            } else {
+                mesh.close();
+            }
+        }
         poseStack.popPose();
     }
 

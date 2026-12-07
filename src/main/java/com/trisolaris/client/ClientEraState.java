@@ -1,5 +1,6 @@
 package com.trisolaris.client;
 
+import com.trisolaris.data.EraSavedData;
 import com.trisolaris.era.CryoEra;
 import com.trisolaris.era.StableEra;
 import net.minecraft.resources.ResourceLocation;
@@ -25,6 +26,8 @@ public final class ClientEraState {
     private static int outpostAlertCount = 0;
     private static int totalFlops = 0;
     private static int astralDecodeProgress = 0;
+    private static int calendarPrecision = EraSavedData.PRECISION_EXACT;
+    private static int nextDurationClass = EraSavedData.DURATION_CLASS_HIDDEN;
 
     private static float hypothermia = 0.0f;
     private static float heatstroke = 0.0f;
@@ -53,7 +56,9 @@ public final class ClientEraState {
             float chaosDelta,
             int alerts,
             int flops,
-            int decodeProg
+            int decodeProg,
+            int precision,
+            int nextDurClass
     ) {
         currentEraId = currentEra;
         nextEraId = nextEra;
@@ -72,6 +77,8 @@ public final class ClientEraState {
         outpostAlertCount = Math.max(0, alerts);
         totalFlops = Math.max(0, flops);
         astralDecodeProgress = Math.max(0, Math.min(100, decodeProg));
+        calendarPrecision = Math.max(EraSavedData.PRECISION_BLIND, Math.min(EraSavedData.PRECISION_ETERNAL, precision));
+        nextDurationClass = Math.max(EraSavedData.DURATION_CLASS_HIDDEN, Math.min(EraSavedData.DURATION_CLASS_LONG, nextDurClass));
     }
 
     public static void updatePlayer(
@@ -108,6 +115,8 @@ public final class ClientEraState {
         outpostAlertCount = 0;
         totalFlops = 0;
         astralDecodeProgress = 0;
+        calendarPrecision = EraSavedData.PRECISION_EXACT;
+        nextDurationClass = EraSavedData.DURATION_CLASS_HIDDEN;
         hypothermia = 0.0f;
         heatstroke = 0.0f;
         staticCharge = 0.0f;
@@ -133,6 +142,8 @@ public final class ClientEraState {
     public static int getOutpostAlertCount() { return outpostAlertCount; }
     public static int getTotalFlops() { return totalFlops; }
     public static int getAstralDecodeProgress() { return astralDecodeProgress; }
+    public static int getCalendarPrecision() { return calendarPrecision; }
+    public static int getNextDurationClass() { return nextDurationClass; }
 
     public static float getHypothermia() { return hypothermia; }
     public static float getHeatstroke() { return heatstroke; }
@@ -141,15 +152,23 @@ public final class ClientEraState {
     public static boolean isDehydrated() { return dehydrated; }
     public static int getDehydrateCooldownEras() { return dehydrateCooldownEras; }
 
+    public static boolean isInOmenWindow() {
+        if ((singleStarMode && !singleStarTempOverride) || totalEraTicks <= 0) {
+            return false;
+        }
+        int omenWindow = EraSavedData.computeOmenWindowTicks(totalEraTicks);
+        return omenWindow > 0 && remainingTicks <= omenWindow;
+    }
+
     public static float getOmenBlendFactor() {
         if ((singleStarMode && !singleStarTempOverride) || totalEraTicks <= 0) {
             return 0.0f;
         }
-        float ratio = (float) remainingTicks / (float) totalEraTicks;
-        if (ratio >= 0.10f) {
+        int omenWindow = EraSavedData.computeOmenWindowTicks(totalEraTicks);
+        if (omenWindow <= 0 || remainingTicks >= omenWindow) {
             return 0.0f;
         }
-        return Math.max(0.0f, Math.min(1.0f, (0.10f - ratio) / 0.10f));
+        return Math.max(0.0f, Math.min(1.0f, (omenWindow - remainingTicks) / (float) omenWindow));
     }
 
     public static float getOmenProgress() {

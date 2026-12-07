@@ -6,6 +6,15 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 import java.util.List;
 
 public final class ServerConfig {
+    public enum CalendarFogMode {
+        /** Always show exact MM:SS era timer (disables calendar fog). */
+        OFF,
+        /** Hide exact timer until cycle decode (100%) or T1 Orbital Prediction is unlocked. */
+        T1_UNLOCK,
+        /** Progressive tech ladder: Blind (??:??) -> T1 Coarse buckets -> T3 Silicon minute est. -> Cycle 100% / T4 Unified Field exact MM:SS. */
+        PROGRESSIVE
+    }
+
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> AFFECTED_DIMENSIONS;
@@ -15,8 +24,16 @@ public final class ServerConfig {
     public static final ModConfigSpec.DoubleValue DEHYDRATE_FAST_FORWARD_RATIO;
     public static final ModConfigSpec.BooleanValue ALLOW_DEHYDRATE_IN_STABLE_ERA;
     public static final ModConfigSpec.BooleanValue REQUIRE_ORRERY_FOR_CHAOS_HUD;
+    public static final ModConfigSpec.EnumValue<CalendarFogMode> CALENDAR_FOG_MODE;
+    public static final ModConfigSpec.BooleanValue EXEMPT_FIRST_STABLE_ERA_FROM_FOG;
     public static final ModConfigSpec.IntValue RESPAWN_GRACE_SECONDS;
 
+    public static final ModConfigSpec.BooleanValue RANDOMIZE_ERA_DURATIONS;
+    public static final ModConfigSpec.BooleanValue SCALE_RANDOMNESS_WITH_TECH;
+    public static final ModConfigSpec.DoubleValue STABLE_DURATION_MIN_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue STABLE_DURATION_MAX_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue CHAOTIC_DURATION_MIN_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue CHAOTIC_DURATION_MAX_MULTIPLIER;
     public static final ModConfigSpec.IntValue STABLE_ERA_DURATION_TICKS;
     public static final ModConfigSpec.IntValue CRYO_ERA_DURATION_TICKS;
     public static final ModConfigSpec.IntValue SCORCH_ERA_DURATION_TICKS;
@@ -68,6 +85,14 @@ public final class ServerConfig {
                 .comment("If true, exact chaos level on HUD stays hidden until players deploy a Chaos Orrery block.")
                 .define("requireOrreryForChaosHud", true);
 
+        CALENDAR_FOG_MODE = BUILDER
+                .comment("Calendar fog mode controlling how era remaining time unlocks with technology: OFF, T1_UNLOCK, or PROGRESSIVE.")
+                .defineEnum("calendarFogMode", CalendarFogMode.PROGRESSIVE);
+
+        EXEMPT_FIRST_STABLE_ERA_FROM_FOG = BUILDER
+                .comment("If true, the very first Stable Era in a new world shows exact remaining time for newcomer guidance.")
+                .define("exemptFirstStableEraFromFog", true);
+
         RESPAWN_GRACE_SECONDS = BUILDER
                 .comment("Seconds of environmental hazard immunity granted to players after respawning.")
                 .defineInRange("respawnGraceSeconds", 60, 0, 600);
@@ -75,6 +100,30 @@ public final class ServerConfig {
         BUILDER.pop();
 
         BUILDER.push("era_durations");
+
+        RANDOMIZE_ERA_DURATIONS = BUILDER
+                .comment("Randomize Stable and Chaotic Era durations around their baselines using a triangular distribution (like Three-Body).")
+                .define("randomizeEraDurations", true);
+
+        SCALE_RANDOMNESS_WITH_TECH = BUILDER
+                .comment("Gently widen duration randomness as server research advances (keeps early T0/T1 eras forgiving).")
+                .define("scaleRandomnessWithTech", true);
+
+        STABLE_DURATION_MIN_MULTIPLIER = BUILDER
+                .comment("Minimum duration multiplier for randomized Stable Eras (0.45 of 15m = ~6m45s).")
+                .defineInRange("stableDurationMinMultiplier", 0.45, 0.15, 1.0);
+
+        STABLE_DURATION_MAX_MULTIPLIER = BUILDER
+                .comment("Maximum duration multiplier for randomized Stable Eras (1.50 of 15m = 22m30s).")
+                .defineInRange("stableDurationMaxMultiplier", 1.50, 1.0, 4.0);
+
+        CHAOTIC_DURATION_MIN_MULTIPLIER = BUILDER
+                .comment("Minimum duration multiplier for randomized Chaotic Eras (0.55 of 10m = 5m30s).")
+                .defineInRange("chaoticDurationMinMultiplier", 0.55, 0.15, 1.0);
+
+        CHAOTIC_DURATION_MAX_MULTIPLIER = BUILDER
+                .comment("Maximum duration multiplier for randomized Chaotic Eras (1.55 of 10m = 15m30s; capped at 1.15x under solo protection).")
+                .defineInRange("chaoticDurationMaxMultiplier", 1.55, 1.0, 4.0);
 
         STABLE_ERA_DURATION_TICKS = BUILDER
                 .comment("Default duration of Stable Era in ticks (18000 = 15 minutes).")
@@ -167,6 +216,38 @@ public final class ServerConfig {
 
     public static boolean requireOrreryForChaosHud() {
         return !SPEC.isLoaded() || REQUIRE_ORRERY_FOR_CHAOS_HUD.get();
+    }
+
+    public static CalendarFogMode getCalendarFogMode() {
+        return SPEC.isLoaded() ? CALENDAR_FOG_MODE.get() : CalendarFogMode.PROGRESSIVE;
+    }
+
+    public static boolean exemptFirstStableEraFromFog() {
+        return !SPEC.isLoaded() || EXEMPT_FIRST_STABLE_ERA_FROM_FOG.get();
+    }
+
+    public static boolean randomizeEraDurations() {
+        return !SPEC.isLoaded() || RANDOMIZE_ERA_DURATIONS.get();
+    }
+
+    public static boolean scaleRandomnessWithTech() {
+        return !SPEC.isLoaded() || SCALE_RANDOMNESS_WITH_TECH.get();
+    }
+
+    public static double getStableDurationMinMultiplier() {
+        return SPEC.isLoaded() ? STABLE_DURATION_MIN_MULTIPLIER.get() : 0.45;
+    }
+
+    public static double getStableDurationMaxMultiplier() {
+        return SPEC.isLoaded() ? STABLE_DURATION_MAX_MULTIPLIER.get() : 1.50;
+    }
+
+    public static double getChaoticDurationMinMultiplier() {
+        return SPEC.isLoaded() ? CHAOTIC_DURATION_MIN_MULTIPLIER.get() : 0.55;
+    }
+
+    public static double getChaoticDurationMaxMultiplier() {
+        return SPEC.isLoaded() ? CHAOTIC_DURATION_MAX_MULTIPLIER.get() : 1.55;
     }
 
     public static int getRespawnGraceTicks() {

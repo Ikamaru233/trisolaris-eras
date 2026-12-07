@@ -50,14 +50,62 @@ public class HologramMonolithBlockEntity extends BlockEntity {
         Component nextName = data.isForecastVisible()
                 ? EraRegistry.getOrDefault(data.getNextEraId()).getDisplayName()
                 : Component.translatable("era.trisolaris_eras.unknown");
+        if (data.isForecastVisible()) {
+            int durClass = EraSavedData.computeNextDurationClass(data);
+            if (durClass == EraSavedData.DURATION_CLASS_SHORT) {
+                nextName = nextName.copy().append(Component.translatable("gui.trisolaris_eras.almanac.overview.dur_short"));
+            } else if (durClass == EraSavedData.DURATION_CLASS_NORMAL) {
+                nextName = nextName.copy().append(Component.translatable("gui.trisolaris_eras.almanac.overview.dur_normal"));
+            } else if (durClass == EraSavedData.DURATION_CLASS_LONG) {
+                nextName = nextName.copy().append(Component.translatable("gui.trisolaris_eras.almanac.overview.dur_long"));
+            }
+        }
 
-        int totalSec = Math.max(0, data.getRemainingTicks() / 20);
-        String timeStr = String.format("%02d:%02d", totalSec / 60, totalSec % 60);
+        int rem = data.getRemainingTicks();
+        int tot = Math.max(1, data.getTotalEraTicks());
+        int precision = EraSavedData.computeCalendarPrecision(data);
+        int omenWindow = EraSavedData.computeOmenWindowTicks(tot);
+        boolean inOmen = (!data.isSingleStarMode() || data.isSingleStarTempOverride()) && omenWindow > 0 && rem <= omenWindow;
+        boolean chaosUnlocked = !ServerConfig.requireOrreryForChaosHud() || data.hasActiveOrrery();
+
+        Component timeComp;
+        switch (precision) {
+            case EraSavedData.PRECISION_ETERNAL -> timeComp = Component.literal("∞").withStyle(ChatFormatting.GOLD);
+            case EraSavedData.PRECISION_EXACT -> {
+                int totalSec = Math.max(0, rem / 20);
+                timeComp = Component.literal(String.format("%02d:%02d", totalSec / 60, totalSec % 60));
+            }
+            case EraSavedData.PRECISION_MINUTE -> {
+                if (rem <= 2400) {
+                    int totalSec = Math.max(0, rem / 20);
+                    timeComp = Component.literal(String.format("%02d:%02d", totalSec / 60, totalSec % 60));
+                } else {
+                    int mins = Math.max(2, (rem + 600) / 1200);
+                    timeComp = Component.literal("≈" + mins + "m").withStyle(ChatFormatting.AQUA);
+                }
+            }
+            case EraSavedData.PRECISION_COARSE -> {
+                String bucket = rem < 1200 ? "<1m" : (rem < 2400 ? "<2m" : (rem < 6000 ? "2-5m" : (rem < 12000 ? "5-10m" : ">10m")));
+                timeComp = Component.literal(bucket).withStyle(inOmen ? ChatFormatting.RED : ChatFormatting.YELLOW);
+            }
+            default -> {
+                if (inOmen) {
+                    timeComp = Component.translatable("hud.trisolaris_eras.timer_imminent").withStyle(ChatFormatting.RED);
+                } else if (chaosUnlocked) {
+                    float ratio = rem / (float) tot;
+                    String phaseKey = ratio > 0.66f ? "hologram.trisolaris_eras.phase_early"
+                            : (ratio > 0.30f ? "hologram.trisolaris_eras.phase_mid" : "hologram.trisolaris_eras.phase_late");
+                    timeComp = Component.translatable(phaseKey).withStyle(ChatFormatting.GRAY);
+                } else {
+                    timeComp = Component.literal("??:??").withStyle(ChatFormatting.DARK_GRAY);
+                }
+            }
+        }
+
         int chaos = Math.round(data.getChaosLevel());
         int alerts = data.getOutpostAlertCount();
         int flops = data.getTotalFlops();
 
-        boolean chaosUnlocked = !ServerConfig.requireOrreryForChaosHud() || data.hasActiveOrrery();
         Component chaosComp;
         if (chaosUnlocked) {
             String trend = data.getLastChaosDelta() > 0.1f ? " ↑" : (data.getLastChaosDelta() < -0.1f ? " ↓" : "");
@@ -70,7 +118,7 @@ public class HologramMonolithBlockEntity extends BlockEntity {
 
         MutableComponent board = Component.translatable("hologram.trisolaris_eras.header")
                 .append(Component.literal("\n"))
-                .append(Component.translatable("hologram.trisolaris_eras.current", eraName, timeStr))
+                .append(Component.translatable("hologram.trisolaris_eras.current", eraName, timeComp))
                 .append(Component.literal("\n"))
                 .append(Component.translatable("hologram.trisolaris_eras.next", nextName))
                 .append(Component.literal("\n"))

@@ -2,6 +2,7 @@ package com.trisolaris.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.trisolaris.config.ClientConfig;
+import com.trisolaris.data.EraSavedData;
 import com.trisolaris.era.CryoEra;
 import com.trisolaris.era.EclipseEra;
 import com.trisolaris.era.EmpEra;
@@ -98,7 +99,12 @@ public final class EraHudOverlay {
         ResourceLocation currentEraId = ClientEraState.getCurrentEraId();
         int accent = eraAccentColor(currentEraId);
         Component eraName = eraDisplayName(currentEraId);
-        String timer = formatTicksAsMmSs(ClientEraState.getRemainingTicks());
+        long timeMs = System.currentTimeMillis();
+        boolean blink = ((timeMs / 450) % 2) == 0;
+        int precision = ClientEraState.getCalendarPrecision();
+        boolean inOmen = ClientEraState.isInOmenWindow();
+        String timer = formatHudTimer(ClientEraState.getRemainingTicks(), precision, inOmen);
+        int timerColor = timerDisplayColor(ClientEraState.getRemainingTicks(), precision, inOmen, blink);
         int chaosInt = Math.round(ClientEraState.getChaosLevel());
         int alerts = ClientEraState.getOutpostAlertCount();
         boolean singleStar = ClientEraState.isSingleStarMode();
@@ -137,7 +143,7 @@ public final class EraHudOverlay {
             eraStr = font.plainSubstrByWidth(eraStr, Math.max(0, maxEraW - font.width(".."))) + "..";
         }
         guiGraphics.drawString(font, eraStr, iconX + 12, y0 + 6, accent, true);
-        guiGraphics.drawString(font, timer, x0 + panelW - timerW - 6, y0 + 6, 0xFFE2E8F0, true);
+        guiGraphics.drawString(font, timer, x0 + panelW - timerW - 6, y0 + 6, timerColor, true);
 
         // Chaos progress bar (requires Chaos Orrery unless unlocked via config)
         int barX = x0 + 7;
@@ -164,8 +170,6 @@ public final class EraHudOverlay {
         }
 
         int cursorY = barTrackY + 8;
-        long timeMs = System.currentTimeMillis();
-        boolean blink = ((timeMs / 450) % 2) == 0;
 
         if (greatRip) {
             String t = Component.translatable("hud.trisolaris_eras.great_rip").getString();
@@ -265,6 +269,43 @@ public final class EraHudOverlay {
     public static String formatTicksAsMmSs(int ticks) {
         int totalSeconds = Math.max(0, ticks / 20);
         return String.format("%02d:%02d", totalSeconds / 60, totalSeconds % 60);
+    }
+
+    public static String formatCoarseBucket(int remainingTicks, boolean inOmen) {
+        if (remainingTicks < 1200) return "<1m";
+        if (remainingTicks < 2400) return "<2m";
+        if (remainingTicks < 6000) return "2-5m";
+        if (remainingTicks < 12000) return "5-10m";
+        return ">10m";
+    }
+
+    public static String formatMinuteEstimate(int remainingTicks) {
+        if (remainingTicks <= 2400) {
+            return formatTicksAsMmSs(remainingTicks);
+        }
+        int mins = Math.max(2, (remainingTicks + 600) / 1200);
+        return "≈" + mins + "m";
+    }
+
+    public static String formatHudTimer(int remainingTicks, int precision, boolean inOmen) {
+        return switch (precision) {
+            case EraSavedData.PRECISION_ETERNAL -> "∞";
+            case EraSavedData.PRECISION_EXACT -> formatTicksAsMmSs(remainingTicks);
+            case EraSavedData.PRECISION_MINUTE -> formatMinuteEstimate(remainingTicks);
+            case EraSavedData.PRECISION_COARSE -> formatCoarseBucket(remainingTicks, inOmen);
+            default -> inOmen ? Component.translatable("hud.trisolaris_eras.timer_imminent").getString() : "??:??";
+        };
+    }
+
+    private static int timerDisplayColor(int remainingTicks, int precision, boolean inOmen, boolean blink) {
+        return switch (precision) {
+            case EraSavedData.PRECISION_ETERNAL -> 0xFFFACC15;
+            case EraSavedData.PRECISION_EXACT -> 0xFFE2E8F0;
+            case EraSavedData.PRECISION_MINUTE -> remainingTicks <= 2400 ? 0xFFE2E8F0 : 0xFF7DD3FC;
+            case EraSavedData.PRECISION_COARSE -> inOmen ? (blink ? 0xFFF87171 : 0xFFF59E0B)
+                    : (remainingTicks < 2400 ? 0xFFF59E0B : 0xFFCBD5E1);
+            default -> inOmen ? (blink ? 0xFFF87171 : 0xFFF59E0B) : 0xFF94A3B8;
+        };
     }
 
     private record StatusBar(Component label, float ratio, int color) {

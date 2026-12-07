@@ -23,7 +23,9 @@ public record EraSyncPayload(
         float lastChaosDelta,
         int outpostAlertCount,
         int totalFlops,
-        int astralDecodeProgress
+        int astralDecodeProgress,
+        int calendarPrecision,
+        int nextDurationClass
 ) implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<EraSyncPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(TrisolarisErasMod.MODID, "era_sync"));
@@ -41,6 +43,8 @@ public record EraSyncPayload(
             int alerts = buf.readVarInt();
             int flops = buf.readVarInt();
             int decode = buf.readVarInt();
+            int precision = buf.readVarInt();
+            int nextDurClass = buf.readVarInt();
             return new EraSyncPayload(
                     current, next, remaining, total, chaos,
                     (flags & 1) != 0,
@@ -52,7 +56,7 @@ public record EraSyncPayload(
                     (flags & 32) != 0,
                     (flags & 64) != 0,
                     lastDelta,
-                    alerts, flops, decode
+                    alerts, flops, decode, precision, nextDurClass
             );
         }
 
@@ -76,6 +80,8 @@ public record EraSyncPayload(
             buf.writeVarInt(p.outpostAlertCount);
             buf.writeVarInt(p.totalFlops);
             buf.writeVarInt(p.astralDecodeProgress);
+            buf.writeVarInt(p.calendarPrecision);
+            buf.writeVarInt(p.nextDurationClass);
         }
     };
 
