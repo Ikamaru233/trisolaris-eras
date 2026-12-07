@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "GCG",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:blaze_powder"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "C": {
+      "item": "trisolaris_eras:corona_silicon"
+    }
+  },
+  "result": {
+    "id": "trisolaris_eras:corona_matrix",
+    "count": 2
+  }
+}

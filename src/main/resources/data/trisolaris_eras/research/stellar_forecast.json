@@ -1,0 +1,13 @@
+{
+  "name_key": "research.trisolaris_eras.stellar_forecast.name",
+  "desc_key": "research.trisolaris_eras.stellar_forecast.desc",
+  "tier": 1,
+  "x": 6,
+  "y": 12,
+  "prerequisites": [],
+  "matrices": {
+    "blue": 10
+  },
+  "min_flops": 30,
+  "compute_work": 300
+}

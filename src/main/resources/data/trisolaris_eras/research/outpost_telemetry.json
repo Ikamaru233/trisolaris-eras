@@ -1,0 +1,15 @@
+{
+  "name_key": "research.trisolaris_eras.outpost_telemetry.name",
+  "desc_key": "research.trisolaris_eras.outpost_telemetry.desc",
+  "tier": 1,
+  "x": 82,
+  "y": 12,
+  "prerequisites": [
+    "trisolaris_eras:stellar_forecast"
+  ],
+  "matrices": {
+    "blue": 15
+  },
+  "min_flops": 50,
+  "compute_work": 450
+}

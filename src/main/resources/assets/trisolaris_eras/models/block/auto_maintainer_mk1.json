@@ -1,0 +1,21 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "trisolaris_eras:block/tier1_frame",
+    "frame": "trisolaris_eras:block/tier1_frame",
+    "front": "trisolaris_eras:block/auto_maintainer_front",
+    "top": "trisolaris_eras:block/auto_maintainer_top"
+  },
+  "elements": [
+    { "from": [1, 0, 1], "to": [15, 12, 15], "faces": {
+      "north": {"texture": "#front"}, "south": {"texture": "#frame"},
+      "east": {"texture": "#frame"}, "west": {"texture": "#frame"},
+      "up": {"texture": "#top"}, "down": {"texture": "#frame"}
+    }},
+    { "from": [4, 12, 4], "to": [12, 15, 12], "faces": {
+      "north": {"texture": "#frame"}, "south": {"texture": "#frame"},
+      "east": {"texture": "#frame"}, "west": {"texture": "#frame"},
+      "up": {"texture": "#top"}, "down": {"texture": "#frame"}
+    }}
+  ]
+}

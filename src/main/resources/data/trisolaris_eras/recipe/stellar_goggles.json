@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CGC",
+    "FAF",
+    " R "
+  ],
+  "key": {
+    "C": { "item": "minecraft:copper_ingot" },
+    "G": { "item": "minecraft:gold_ingot" },
+    "F": { "item": "minecraft:glass_pane" },
+    "A": { "item": "trisolaris_eras:astral_fragment" },
+    "R": { "item": "minecraft:redstone" }
+  },
+  "result": { "id": "trisolaris_eras:stellar_goggles", "count": 1 }
+}

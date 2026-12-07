@@ -1,0 +1,17 @@
+{
+  "name_key": "research.trisolaris_eras.auto_maintenance_net.name",
+  "desc_key": "research.trisolaris_eras.auto_maintenance_net.desc",
+  "tier": 2,
+  "x": 158,
+  "y": 12,
+  "prerequisites": [
+    "trisolaris_eras:outpost_telemetry"
+  ],
+  "matrices": {
+    "blue": 20,
+    "cryo": 10,
+    "corona": 10
+  },
+  "min_flops": 120,
+  "compute_work": 900
+}

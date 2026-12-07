@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "trisolaris_eras:outpost_miner",
+    "trisolaris_eras:auto_maintainer",
+    "trisolaris_eras:villager_compute_rack",
+    "trisolaris_eras:electronic_supercomputer",
+    "trisolaris_eras:research_lab",
+    "trisolaris_eras:thermal_compressor",
+    "trisolaris_eras:shelter_core",
+    "trisolaris_eras:stellar_manipulator",
+    "trisolaris_eras:hologram_monolith",
+    "trisolaris_eras:chaos_orrery",
+    "trisolaris_eras:orbital_coil_frame",
+    "trisolaris_eras:brittle_obsidian"
+  ]
+}

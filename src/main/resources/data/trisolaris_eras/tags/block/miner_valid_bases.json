@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:amethyst_block",
+    "minecraft:budding_amethyst",
+    "minecraft:blue_ice",
+    "minecraft:packed_ice",
+    "minecraft:magma_block",
+    "minecraft:gilded_blackstone",
+    "minecraft:calcite",
+    "minecraft:deepslate",
+    "minecraft:reinforced_deepslate",
+    "minecraft:obsidian",
+    "minecraft:crying_obsidian",
+    "minecraft:red_sandstone",
+    "minecraft:terracotta"
+  ]
+}

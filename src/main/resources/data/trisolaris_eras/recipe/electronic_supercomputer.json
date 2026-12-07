@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CGC",
+    "MRM",
+    "CDC"
+  ],
+  "key": {
+    "C": {
+      "item": "trisolaris_eras:corona_silicon"
+    },
+    "G": {
+      "item": "trisolaris_eras:gravity_matrix"
+    },
+    "M": {
+      "item": "trisolaris_eras:blue_matrix"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    },
+    "D": {
+      "item": "minecraft:diamond_block"
+    }
+  },
+  "result": {
+    "id": "trisolaris_eras:electronic_supercomputer",
+    "count": 1
+  }
+}

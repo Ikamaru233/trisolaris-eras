@@ -1,0 +1,15 @@
+{
+  "name_key": "research.trisolaris_eras.corona_shielding.name",
+  "desc_key": "research.trisolaris_eras.corona_shielding.desc",
+  "tier": 2,
+  "x": 82,
+  "y": 78,
+  "prerequisites": [
+    "trisolaris_eras:thermal_engineering"
+  ],
+  "matrices": {
+    "corona": 15
+  },
+  "min_flops": 80,
+  "compute_work": 600
+}

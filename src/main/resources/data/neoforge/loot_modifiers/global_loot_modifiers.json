@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "entries": [
+    "trisolaris_eras:astral_fragment_dungeon",
+    "trisolaris_eras:astral_fragment_pyramid",
+    "trisolaris_eras:astral_fragment_igloo",
+    "trisolaris_eras:astral_fragment_evoker",
+    "trisolaris_eras:astral_fragment_warden"
+  ]
+}

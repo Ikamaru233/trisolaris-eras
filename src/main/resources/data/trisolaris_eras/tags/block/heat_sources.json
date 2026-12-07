@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:torch",
+    "minecraft:wall_torch",
+    "minecraft:soul_torch",
+    "minecraft:soul_wall_torch",
+    "minecraft:campfire",
+    "minecraft:soul_campfire",
+    "minecraft:furnace",
+    "minecraft:blast_furnace",
+    "minecraft:smoker",
+    "minecraft:lava",
+    "minecraft:magma_block",
+    "minecraft:lantern",
+    "minecraft:soul_lantern",
+    "trisolaris_eras:thermal_compressor",
+    "trisolaris_eras:shelter_core"
+  ]
+}

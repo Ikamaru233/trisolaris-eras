@@ -1,0 +1,20 @@
+{
+  "name_key": "research.trisolaris_eras.unified_field_theory.name",
+  "desc_key": "research.trisolaris_eras.unified_field_theory.desc",
+  "tier": 4,
+  "x": 310,
+  "y": 36,
+  "prerequisites": [
+    "trisolaris_eras:biosphere_domes",
+    "trisolaris_eras:silicon_compute"
+  ],
+  "matrices": {
+    "blue": 15,
+    "cryo": 15,
+    "corona": 15,
+    "gravity": 15,
+    "unified": 15
+  },
+  "min_flops": 400,
+  "compute_work": 2400
+}

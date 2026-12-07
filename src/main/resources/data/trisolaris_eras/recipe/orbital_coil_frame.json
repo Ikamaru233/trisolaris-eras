@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "OGO",
+    "TPT",
+    "OGO"
+  ],
+  "key": {
+    "O": { "item": "minecraft:obsidian" },
+    "G": { "item": "minecraft:gold_ingot" },
+    "T": { "item": "trisolaris_eras:thunder_amber" },
+    "P": { "item": "trisolaris_eras:gravity_matrix" }
+  },
+  "result": { "id": "trisolaris_eras:orbital_coil_frame", "count": 4 }
+}

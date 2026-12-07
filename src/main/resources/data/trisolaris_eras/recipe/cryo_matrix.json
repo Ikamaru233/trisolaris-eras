@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "FBF",
+    " C "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "F": {
+      "item": "trisolaris_eras:frost_core_crystal"
+    },
+    "B": {
+      "item": "trisolaris_eras:blue_matrix"
+    }
+  },
+  "result": {
+    "id": "trisolaris_eras:cryo_matrix",
+    "count": 2
+  }
+}

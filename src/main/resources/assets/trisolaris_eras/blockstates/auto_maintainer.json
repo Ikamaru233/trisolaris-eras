@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north,active=false,tier=1": { "model": "trisolaris_eras:block/auto_maintainer_mk1" },
+    "facing=east,active=false,tier=1": { "model": "trisolaris_eras:block/auto_maintainer_mk1", "y": 90 },
+    "facing=south,active=false,tier=1": { "model": "trisolaris_eras:block/auto_maintainer_mk1", "y": 180 },
+    "facing=west,active=false,tier=1": { "model": "trisolaris_eras:block/auto_maintainer_mk1", "y": 270 },
+    "facing=north,active=true,tier=1": { "model": "trisolaris_eras:block/auto_maintainer_mk1_active" },
+    "facing=east,active=true,tier=1": { "model": "trisolaris_eras:block/auto_maintainer_mk1_active", "y": 90 },
+    "facing=south,active=true,tier=1": { "model": "trisolaris_eras:block/auto_maintainer_mk1_active", "y": 180 },
+    "facing=west,active=true,tier=1": { "model": "trisolaris_eras:block/auto_maintainer_mk1_active", "y": 270 },
+    "facing=north,active=false,tier=2": { "model": "trisolaris_eras:block/auto_maintainer_mk2" },
+    "facing=east,active=false,tier=2": { "model": "trisolaris_eras:block/auto_maintainer_mk2", "y": 90 },
+    "facing=south,active=false,tier=2": { "model": "trisolaris_eras:block/auto_maintainer_mk2", "y": 180 },
+    "facing=west,active=false,tier=2": { "model": "trisolaris_eras:block/auto_maintainer_mk2", "y": 270 },
+    "facing=north,active=true,tier=2": { "model": "trisolaris_eras:block/auto_maintainer_mk2_active" },
+    "facing=east,active=true,tier=2": { "model": "trisolaris_eras:block/auto_maintainer_mk2_active", "y": 90 },
+    "facing=south,active=true,tier=2": { "model": "trisolaris_eras:block/auto_maintainer_mk2_active", "y": 180 },
+    "facing=west,active=true,tier=2": { "model": "trisolaris_eras:block/auto_maintainer_mk2_active", "y": 270 },
+    "facing=north,active=false,tier=3": { "model": "trisolaris_eras:block/auto_maintainer_mk3" },
+    "facing=east,active=false,tier=3": { "model": "trisolaris_eras:block/auto_maintainer_mk3", "y": 90 },
+    "facing=south,active=false,tier=3": { "model": "trisolaris_eras:block/auto_maintainer_mk3", "y": 180 },
+    "facing=west,active=false,tier=3": { "model": "trisolaris_eras:block/auto_maintainer_mk3", "y": 270 },
+    "facing=north,active=true,tier=3": { "model": "trisolaris_eras:block/auto_maintainer_mk3_active" },
+    "facing=east,active=true,tier=3": { "model": "trisolaris_eras:block/auto_maintainer_mk3_active", "y": 90 },
+    "facing=south,active=true,tier=3": { "model": "trisolaris_eras:block/auto_maintainer_mk3_active", "y": 180 },
+    "facing=west,active=true,tier=3": { "model": "trisolaris_eras:block/auto_maintainer_mk3_active", "y": 270 }
+  }
+}

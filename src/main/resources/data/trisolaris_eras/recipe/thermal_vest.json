@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "F C",
+    "III",
+    "IRI"
+  ],
+  "key": {
+    "F": {
+      "item": "trisolaris_eras:frost_core_crystal"
+    },
+    "C": {
+      "item": "trisolaris_eras:corona_silicon"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "R": {
+      "item": "minecraft:leather"
+    }
+  },
+  "result": {
+    "id": "trisolaris_eras:thermal_vest",
+    "count": 1
+  }
+}

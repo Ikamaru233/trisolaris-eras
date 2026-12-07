@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "trisolaris_eras:block/shelter_core_top",
+    "front": "trisolaris_eras:block/shelter_core_front_on",
+    "side": "trisolaris_eras:block/machine_side"
+  }
+}

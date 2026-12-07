@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LLL",
+    "T T",
+    "L L"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "T": {
+      "item": "trisolaris_eras:thunder_amber"
+    }
+  },
+  "result": {
+    "id": "trisolaris_eras:insulated_leggings",
+    "count": 1
+  }
+}

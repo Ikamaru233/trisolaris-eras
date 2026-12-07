@@ -1,0 +1,51 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+logoFile="trisolaris_eras_logo.png"
+authors="Trisolaris Team"
+description='''
+《乱纪元 / Trisolaris Eras》 v1.0 - Multi-star Chaotic Era survival engine for multiplayer tech modpacks: 6 Chaotic/Stable Eras under three suns, remote outpost mining maintenance, villager compute racks, 5-matrix shared research tree, and dual endgame routes.
+'''
+
+[[accessTransformers]]
+file="META-INF/accesstransformer.cfg"
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="${neo_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="jade"
+    type="optional"
+    versionRange="[15.0.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="kubejs"
+    type="optional"
+    versionRange="[2101.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="easy_villagers"
+    type="optional"
+    versionRange="[1.21.1-1.0,)"
+    ordering="AFTER"
+    side="BOTH"

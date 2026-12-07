@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GAG",
+    "CLC",
+    "DDD"
+  ],
+  "key": {
+    "G": { "item": "minecraft:gold_ingot" },
+    "A": { "item": "trisolaris_eras:astral_fragment" },
+    "C": { "item": "minecraft:copper_ingot" },
+    "L": { "item": "minecraft:lapis_block" },
+    "D": { "item": "minecraft:polished_deepslate" }
+  },
+  "result": { "id": "trisolaris_eras:chaos_orrery", "count": 1 }
+}

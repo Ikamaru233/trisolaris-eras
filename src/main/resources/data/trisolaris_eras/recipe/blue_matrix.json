@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    "IAI",
+    " R "
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "A": {
+      "item": "trisolaris_eras:astral_fragment"
+    }
+  },
+  "result": {
+    "id": "trisolaris_eras:blue_matrix",
+    "count": 2
+  }
+}

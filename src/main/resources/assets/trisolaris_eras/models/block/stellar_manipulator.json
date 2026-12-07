@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "trisolaris_eras:block/stellar_manipulator_top",
+    "front": "trisolaris_eras:block/stellar_manipulator_front",
+    "side": "trisolaris_eras:block/machine_side"
+  }
+}

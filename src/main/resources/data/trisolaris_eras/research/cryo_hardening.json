@@ -1,0 +1,15 @@
+{
+  "name_key": "research.trisolaris_eras.cryo_hardening.name",
+  "desc_key": "research.trisolaris_eras.cryo_hardening.desc",
+  "tier": 2,
+  "x": 82,
+  "y": 46,
+  "prerequisites": [
+    "trisolaris_eras:thermal_engineering"
+  ],
+  "matrices": {
+    "cryo": 15
+  },
+  "min_flops": 80,
+  "compute_work": 600
+}

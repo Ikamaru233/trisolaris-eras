@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TDT",
+    "RGR",
+    "TDT"
+  ],
+  "key": {
+    "T": {
+      "item": "trisolaris_eras:thunder_amber"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "R": {
+      "item": "trisolaris_eras:roche_shard"
+    },
+    "G": {
+      "item": "trisolaris_eras:gravity_matrix"
+    }
+  },
+  "result": {
+    "id": "trisolaris_eras:unified_matrix",
+    "count": 2
+  }
+}

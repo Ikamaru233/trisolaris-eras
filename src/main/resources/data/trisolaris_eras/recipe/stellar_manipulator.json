@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "UGU",
+    "GNG",
+    "URU"
+  ],
+  "key": {
+    "U": {
+      "item": "trisolaris_eras:unified_matrix"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    },
+    "R": {
+      "item": "trisolaris_eras:roche_shard"
+    }
+  },
+  "result": {
+    "id": "trisolaris_eras:stellar_manipulator",
+    "count": 1
+  }
+}

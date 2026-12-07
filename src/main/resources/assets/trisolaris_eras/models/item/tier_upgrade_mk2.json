@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "trisolaris_eras:item/tier_upgrade_mk2"
+  }
+}

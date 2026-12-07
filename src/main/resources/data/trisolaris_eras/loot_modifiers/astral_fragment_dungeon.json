@@ -1,0 +1,11 @@
+{
+  "type": "trisolaris_eras:astral_fragment",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:chests/simple_dungeon"
+    }
+  ],
+  "chance": 0.55,
+  "max_count": 2
+}

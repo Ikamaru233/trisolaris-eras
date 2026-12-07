@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DUD",
+    "RGR",
+    "DUD"
+  ],
+  "key": {
+    "D": { "item": "minecraft:diamond" },
+    "U": { "item": "trisolaris_eras:unified_matrix" },
+    "R": { "item": "trisolaris_eras:roche_shard" },
+    "G": { "item": "trisolaris_eras:gravity_matrix" }
+  },
+  "result": { "id": "trisolaris_eras:tier_upgrade_mk3", "count": 1 }
+}

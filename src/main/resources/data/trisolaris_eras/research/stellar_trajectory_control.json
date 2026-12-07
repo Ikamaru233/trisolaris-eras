@@ -1,0 +1,17 @@
+{
+  "name_key": "research.trisolaris_eras.stellar_trajectory_control.name",
+  "desc_key": "research.trisolaris_eras.stellar_trajectory_control.desc",
+  "tier": 4,
+  "x": 386,
+  "y": 58,
+  "prerequisites": [
+    "trisolaris_eras:unified_field_theory",
+    "trisolaris_eras:emp_hardening"
+  ],
+  "matrices": {
+    "blue": 30,
+    "unified": 25
+  },
+  "min_flops": 600,
+  "compute_work": 3600
+}

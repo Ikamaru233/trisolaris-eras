@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " E ",
+    "SDE",
+    " S "
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:ender_pearl"
+    },
+    "S": {
+      "item": "trisolaris_eras:stardust_core"
+    },
+    "D": {
+      "item": "trisolaris_eras:shadow_cluster"
+    }
+  },
+  "result": {
+    "id": "trisolaris_eras:gravity_matrix",
+    "count": 2
+  }
+}

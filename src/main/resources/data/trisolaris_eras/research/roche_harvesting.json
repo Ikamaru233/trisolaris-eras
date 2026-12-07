@@ -1,0 +1,17 @@
+{
+  "name_key": "research.trisolaris_eras.roche_harvesting.name",
+  "desc_key": "research.trisolaris_eras.roche_harvesting.desc",
+  "tier": 4,
+  "x": 386,
+  "y": 16,
+  "prerequisites": [
+    "trisolaris_eras:unified_field_theory",
+    "trisolaris_eras:gravity_anchoring"
+  ],
+  "matrices": {
+    "gravity": 20,
+    "unified": 15
+  },
+  "min_flops": 500,
+  "compute_work": 3000
+}

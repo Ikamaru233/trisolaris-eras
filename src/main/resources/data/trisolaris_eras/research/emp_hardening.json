@@ -1,0 +1,16 @@
+{
+  "name_key": "research.trisolaris_eras.emp_hardening.name",
+  "desc_key": "research.trisolaris_eras.emp_hardening.desc",
+  "tier": 3,
+  "x": 234,
+  "y": 78,
+  "prerequisites": [
+    "trisolaris_eras:corona_shielding"
+  ],
+  "matrices": {
+    "corona": 15,
+    "gravity": 15
+  },
+  "min_flops": 240,
+  "compute_work": 1400
+}

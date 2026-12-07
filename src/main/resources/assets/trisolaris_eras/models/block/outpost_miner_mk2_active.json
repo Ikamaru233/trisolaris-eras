@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "trisolaris_eras:block/tier2_frame",
+    "frame": "trisolaris_eras:block/tier2_frame",
+    "front": "trisolaris_eras:block/outpost_miner_front_on",
+    "drill": "trisolaris_eras:block/drill_shaft",
+    "beacon": "trisolaris_eras:block/orbital_coil_core"
+  },
+  "elements": [
+    { "from": [1, 0, 1], "to": [15, 4, 15], "faces": {
+      "north": {"texture": "#frame"}, "south": {"texture": "#frame"},
+      "east": {"texture": "#frame"}, "west": {"texture": "#frame"},
+      "up": {"texture": "#frame"}, "down": {"texture": "#frame"}
+    }},
+    { "from": [3, 4, 3], "to": [13, 12, 13], "faces": {
+      "north": {"texture": "#front"}, "south": {"texture": "#frame"},
+      "east": {"texture": "#frame"}, "west": {"texture": "#frame"},
+      "up": {"texture": "#frame"}, "down": {"texture": "#frame"}
+    }},
+    { "from": [5, 0, 5], "to": [11, 13, 11], "faces": {
+      "north": {"texture": "#drill"}, "south": {"texture": "#drill"},
+      "east": {"texture": "#drill"}, "west": {"texture": "#drill"},
+      "up": {"texture": "#drill"}, "down": {"texture": "#drill"}
+    }},
+    { "from": [6, 12, 6], "to": [10, 16, 10], "faces": {
+      "north": {"texture": "#beacon"}, "south": {"texture": "#beacon"},
+      "east": {"texture": "#beacon"}, "west": {"texture": "#beacon"},
+      "up": {"texture": "#beacon"}, "down": {"texture": "#frame"}
+    }}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RUR",
+    "DBD",
+    "RGR"
+  ],
+  "key": {
+    "R": { "item": "trisolaris_eras:roche_shard" },
+    "U": { "item": "trisolaris_eras:unified_matrix" },
+    "D": { "item": "minecraft:diamond" },
+    "B": { "item": "trisolaris_eras:filtration_mask" },
+    "G": { "item": "minecraft:gold_block" }
+  },
+  "result": { "id": "trisolaris_eras:aegis_helmet", "count": 1 }
+}

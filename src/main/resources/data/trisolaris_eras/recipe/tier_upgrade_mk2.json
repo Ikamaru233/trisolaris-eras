@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GCG",
+    "FMS",
+    "GRG"
+  ],
+  "key": {
+    "G": { "item": "minecraft:gold_ingot" },
+    "C": { "item": "trisolaris_eras:cryo_matrix" },
+    "F": { "item": "trisolaris_eras:frost_core_crystal" },
+    "M": { "item": "trisolaris_eras:corona_matrix" },
+    "S": { "item": "trisolaris_eras:corona_silicon" },
+    "R": { "item": "minecraft:redstone_block" }
+  },
+  "result": { "id": "trisolaris_eras:tier_upgrade_mk2", "count": 1 }
+}

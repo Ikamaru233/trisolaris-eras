@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "trisolaris_eras:mineral_pedestal",
+  "step": "underground_ores"
+}

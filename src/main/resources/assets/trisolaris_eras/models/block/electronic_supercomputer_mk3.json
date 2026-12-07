@@ -1,0 +1,21 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "trisolaris_eras:block/tier3_frame",
+    "frame": "trisolaris_eras:block/tier3_frame",
+    "front": "trisolaris_eras:block/electronic_supercomputer_front",
+    "glass": "trisolaris_eras:block/rack_glass"
+  },
+  "elements": [
+    { "from": [1, 0, 1], "to": [15, 16, 15], "faces": {
+      "north": {"texture": "#front"}, "south": {"texture": "#glass"},
+      "east": {"texture": "#frame"}, "west": {"texture": "#frame"},
+      "up": {"texture": "#frame"}, "down": {"texture": "#frame"}
+    }},
+    { "from": [3, 15, 3], "to": [13, 16.2, 13], "faces": {
+      "north": {"texture": "#glass"}, "south": {"texture": "#glass"},
+      "east": {"texture": "#glass"}, "west": {"texture": "#glass"},
+      "up": {"texture": "#glass"}, "down": {"texture": "#frame"}
+    }}
+  ]
+}

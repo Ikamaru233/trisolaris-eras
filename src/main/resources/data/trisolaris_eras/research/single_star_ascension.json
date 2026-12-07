@@ -1,0 +1,20 @@
+{
+  "name_key": "research.trisolaris_eras.single_star_ascension.name",
+  "desc_key": "research.trisolaris_eras.single_star_ascension.desc",
+  "tier": 4,
+  "x": 462,
+  "y": 36,
+  "prerequisites": [
+    "trisolaris_eras:roche_harvesting",
+    "trisolaris_eras:stellar_trajectory_control"
+  ],
+  "matrices": {
+    "blue": 30,
+    "cryo": 30,
+    "corona": 30,
+    "gravity": 30,
+    "unified": 30
+  },
+  "min_flops": 800,
+  "compute_work": 4800
+}

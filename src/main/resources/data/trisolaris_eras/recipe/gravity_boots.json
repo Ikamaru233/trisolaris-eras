@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S S",
+    "I I",
+    "E E"
+  ],
+  "key": {
+    "S": {
+      "item": "trisolaris_eras:stardust_core"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "E": {
+      "item": "minecraft:ender_pearl"
+    }
+  },
+  "result": {
+    "id": "trisolaris_eras:gravity_boots",
+    "count": 1
+  }
+}

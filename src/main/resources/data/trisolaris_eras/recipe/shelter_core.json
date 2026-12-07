@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FGC",
+    "MBM",
+    "IRI"
+  ],
+  "key": {
+    "F": {
+      "item": "trisolaris_eras:cryo_matrix"
+    },
+    "G": {
+      "item": "minecraft:diamond_block"
+    },
+    "C": {
+      "item": "trisolaris_eras:corona_matrix"
+    },
+    "M": {
+      "item": "trisolaris_eras:gravity_matrix"
+    },
+    "B": {
+      "item": "minecraft:beacon"
+    },
+    "I": {
+      "item": "minecraft:obsidian"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    }
+  },
+  "result": {
+    "id": "trisolaris_eras:shelter_core",
+    "count": 1
+  }
+}

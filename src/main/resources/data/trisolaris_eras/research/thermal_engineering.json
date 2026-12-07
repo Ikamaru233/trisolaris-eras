@@ -1,0 +1,13 @@
+{
+  "name_key": "research.trisolaris_eras.thermal_engineering.name",
+  "desc_key": "research.trisolaris_eras.thermal_engineering.desc",
+  "tier": 1,
+  "x": 6,
+  "y": 56,
+  "prerequisites": [],
+  "matrices": {
+    "blue": 12
+  },
+  "min_flops": 40,
+  "compute_work": 360
+}

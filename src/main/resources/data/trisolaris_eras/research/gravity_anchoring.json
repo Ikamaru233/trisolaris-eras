@@ -1,0 +1,15 @@
+{
+  "name_key": "research.trisolaris_eras.gravity_anchoring.name",
+  "desc_key": "research.trisolaris_eras.gravity_anchoring.desc",
+  "tier": 3,
+  "x": 234,
+  "y": 38,
+  "prerequisites": [
+    "trisolaris_eras:auto_maintenance_net"
+  ],
+  "matrices": {
+    "gravity": 20
+  },
+  "min_flops": 220,
+  "compute_work": 1400
+}

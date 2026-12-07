@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,active=false": { "model": "trisolaris_eras:block/shelter_core" },
+    "facing=east,active=false":  { "model": "trisolaris_eras:block/shelter_core", "y": 90 },
+    "facing=south,active=false": { "model": "trisolaris_eras:block/shelter_core", "y": 180 },
+    "facing=west,active=false":  { "model": "trisolaris_eras:block/shelter_core", "y": 270 },
+    "facing=north,active=true":  { "model": "trisolaris_eras:block/shelter_core_on" },
+    "facing=east,active=true":   { "model": "trisolaris_eras:block/shelter_core_on", "y": 90 },
+    "facing=south,active=true":  { "model": "trisolaris_eras:block/shelter_core_on", "y": 180 },
+    "facing=west,active=true":   { "model": "trisolaris_eras:block/shelter_core_on", "y": 270 }
+  }
+}
