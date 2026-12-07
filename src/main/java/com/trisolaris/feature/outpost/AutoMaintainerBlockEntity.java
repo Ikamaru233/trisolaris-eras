@@ -46,7 +46,10 @@ public class AutoMaintainerBlockEntity extends BlockEntity implements MenuProvid
     private final ModEnergyStorage energy = new ModEnergyStorage(ENERGY_CAPACITY, 4000, 0, this::setChanged);
     private final ItemStackHandler kits = new ItemStackHandler(KIT_SLOTS) {
         @Override
-        protected void onContentsChanged(int slot) { setChanged(); }
+        protected void onContentsChanged(int slot) {
+            setChanged();
+            refreshMaintainerZoneIfLoaded();
+        }
 
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
@@ -112,6 +115,32 @@ public class AutoMaintainerBlockEntity extends BlockEntity implements MenuProvid
     public void toggleEnabled() {
         this.enabled = !this.enabled;
         setChanged();
+        refreshMaintainerZoneIfLoaded();
+    }
+
+    private int computeRadius(EraSavedData data) {
+        boolean upgraded = data.isResearchUnlocked(RES_AUTO_MAINT);
+        int tier = TieredMachineBlock.getTier(getBlockState());
+        int baseRadius = switch (tier) {
+            case 2 -> 40;
+            case 3 -> 64;
+            default -> 24;
+        };
+        return baseRadius + (upgraded ? (tier >= 3 ? 16 : 12) : 0);
+    }
+
+    private boolean isProtectionActive() {
+        return this.enabled && this.energy.getEnergyStored() >= REPAIR_ENERGY_COST && hasMaintenanceKit();
+    }
+
+    private void refreshMaintainerZoneIfLoaded() {
+        if (level instanceof ServerLevel sl) {
+            EraSavedData data = EraSavedData.get(sl.getServer().overworld());
+            int radius = computeRadius(data);
+            data.putMaintainerZone(new EraSavedData.MaintainerZoneRecord(
+                    worldPosition, sl.dimension().location().toString(), radius, isProtectionActive()
+            ));
+        }
     }
 
     public void dropContents() {
@@ -176,10 +205,11 @@ public class AutoMaintainerBlockEntity extends BlockEntity implements MenuProvid
             be.energy.consumeInternal(be.currentPowerDraw * 20);
         }
 
-        boolean active = be.enabled && be.energy.getEnergyStored() > 0;
-        data.putMaintainerZone(new EraSavedData.MaintainerZoneRecord(pos, dim, radius, active));
-        if (state.getValue(OrientableMachineBlock.ACTIVE) != active) {
-            sl.setBlock(pos, state.setValue(OrientableMachineBlock.ACTIVE, active), Block.UPDATE_CLIENTS);
+        boolean blockActive = be.enabled && be.energy.getEnergyStored() > 0;
+        boolean protectionActive = be.isProtectionActive();
+        data.putMaintainerZone(new EraSavedData.MaintainerZoneRecord(pos, dim, radius, protectionActive));
+        if (state.getValue(OrientableMachineBlock.ACTIVE) != blockActive) {
+            sl.setBlock(pos, state.setValue(OrientableMachineBlock.ACTIVE, blockActive), Block.UPDATE_CLIENTS);
         }
         if (repairedAny > 0) {
             ModNetwork.syncWorldToAll(sl.getServer(), data);

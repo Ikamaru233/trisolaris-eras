@@ -72,8 +72,8 @@ public final class EraManager {
 
         EraSavedData data = EraSavedData.get(level);
 
-        // Enforce Single-Star permanent Stable Era equilibrium
-        if (data.isSingleStarMode() && !StableEra.ID.equals(data.getCurrentEraId())) {
+        // Enforce Single-Star permanent Stable Era equilibrium unless temporarily overridden by manual Stellar tuning
+        if (data.isSingleStarMode() && !data.isSingleStarTempOverride() && !StableEra.ID.equals(data.getCurrentEraId())) {
             transitionToEra(level, data, StableEra.ID, false, true);
         }
 
@@ -131,8 +131,8 @@ public final class EraManager {
             }
         }
 
-        // Advance era countdown (single-star mode loops Stable Era gently without chaotic shifts)
-        if (data.isSingleStarMode()) {
+        // Advance era countdown (single-star mode loops Stable Era gently unless temporarily overridden)
+        if (data.isSingleStarMode() && !data.isSingleStarTempOverride()) {
             data.setNextEraId(StableEra.ID);
             if (data.getRemainingTicks() <= 20) {
                 int dur = ServerConfig.getStableEraDurationTicks();
@@ -151,7 +151,12 @@ public final class EraManager {
         data.setRemainingTicks(remaining);
 
         if (remaining <= 0) {
-            transitionToEra(level, data, data.getNextEraId(), true, false);
+            if (data.isSingleStarMode() && data.isSingleStarTempOverride()) {
+                data.setSingleStarTempOverride(false);
+                transitionToEra(level, data, StableEra.ID, false, false);
+            } else {
+                transitionToEra(level, data, data.getNextEraId(), true, false);
+            }
         } else if (level.getGameTime() % 20 == 0) {
             syncAllPlayers(server, data);
         }
@@ -316,7 +321,7 @@ public final class EraManager {
         boolean quorumReached = !activePlayers.isEmpty() && dehydratedCount >= requiredCount;
 
         boolean inStable = StableEra.ID.equals(data.getCurrentEraId());
-        boolean canFastForwardNow = !data.isSingleStarMode()
+        boolean canFastForwardNow = (!data.isSingleStarMode() || data.isSingleStarTempOverride())
                 && (!inStable || ServerConfig.allowDehydrateInStableEra());
 
         if (data.isFastForwardActive()) {
@@ -341,13 +346,18 @@ public final class EraManager {
 
             if (remainingFF <= 0) {
                 boolean soloProtected = isSoloProtected(onlinePlayers.size());
-                ResourceLocation targetId = inStable ? data.getNextEraId() : StableEra.ID;
-                transitionToEra(overworld, data, targetId, inStable, false);
-                if (inStable) {
-                    // Wake players automatically upon landing in the skipped Chaotic Era so they can immediately react
-                    DehydrationManager.rehydrateAllForEraSkip(overworld.getServer());
-                } else if (!soloProtected) {
-                    data.addChaosLevel(FAST_FORWARD_CHAOS_PENALTY);
+                if (data.isSingleStarMode() && data.isSingleStarTempOverride()) {
+                    data.setSingleStarTempOverride(false);
+                    transitionToEra(overworld, data, StableEra.ID, false, false);
+                } else {
+                    ResourceLocation targetId = inStable ? data.getNextEraId() : StableEra.ID;
+                    transitionToEra(overworld, data, targetId, inStable, false);
+                    if (inStable) {
+                        // Wake players automatically upon landing in the skipped Chaotic Era so they can immediately react
+                        DehydrationManager.rehydrateAllForEraSkip(overworld.getServer());
+                    } else if (!soloProtected) {
+                        data.addChaosLevel(FAST_FORWARD_CHAOS_PENALTY);
+                    }
                 }
                 broadcastMessage(overworld.getServer(),
                         Component.translatable("message.trisolaris_eras.fast_forward_done").withStyle(ChatFormatting.GOLD));
@@ -400,6 +410,9 @@ public final class EraManager {
         data.setForecastDecoded(false);
         data.setAstralDecodeProgress(0);
         data.setCurrentEraId(newEra.getId());
+        if (StableEra.ID.equals(newEra.getId())) {
+            data.setSingleStarTempOverride(false);
+        }
 
         int onlineCount = server.getPlayerList().getPlayers().size();
         boolean soloProtected = isSoloProtected(onlineCount);

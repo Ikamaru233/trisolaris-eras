@@ -178,7 +178,12 @@ public class StellarManipulatorBlockEntity extends BlockEntity implements MenuPr
             return;
         }
 
-        data.setSingleStarMode(false);
+        if (data.isSingleStarMode()) {
+            // Preserve permanent Single-Star ascension while temporarily tuning into a target era
+            data.setSingleStarTempOverride(!StableEra.ID.equals(eraId));
+        } else {
+            data.setSingleStarTempOverride(false);
+        }
         EraManager.transitionToEra(overworld, data, eraId, false, false);
         sl.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0f, 1.1f);
     }
@@ -207,6 +212,7 @@ public class StellarManipulatorBlockEntity extends BlockEntity implements MenuPr
         }
 
         data.setSingleStarMode(true);
+        data.setSingleStarTempOverride(false);
         data.setChaosLockBroken(false);
         GreatRipManager.stopGreatRip(overworld, data, false);
         data.setChaosLevel(0.0f);

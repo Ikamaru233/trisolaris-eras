@@ -53,6 +53,7 @@ public class EraSavedData extends SavedData {
     private boolean firstStableEra;
     private boolean chaosLockBroken;
     private boolean singleStarMode;
+    private boolean singleStarTempOverride;
     private int fastForwardTicks;
     private int greatRipTicks;
     private int astralDecodeProgress; // 0..100
@@ -89,6 +90,7 @@ public class EraSavedData extends SavedData {
         this.chaosLevel = 0.0f;
         this.chaosLockBroken = false;
         this.singleStarMode = false;
+        this.singleStarTempOverride = false;
         this.fastForwardTicks = 0;
         this.greatRipTicks = 0;
         this.astralDecodeProgress = 0;
@@ -114,6 +116,7 @@ public class EraSavedData extends SavedData {
         if (tag.contains("firstStableEra")) data.firstStableEra = tag.getBoolean("firstStableEra");
         if (tag.contains("chaosLockBroken")) data.chaosLockBroken = tag.getBoolean("chaosLockBroken");
         if (tag.contains("singleStarMode")) data.singleStarMode = tag.getBoolean("singleStarMode");
+        if (tag.contains("singleStarTempOverride")) data.singleStarTempOverride = data.singleStarMode && tag.getBoolean("singleStarTempOverride");
         if (tag.contains("chaosLevel")) {
             float max = data.chaosLockBroken ? HARD_MAX_CHAOS : ServerConfig.getNaturalChaosCap();
             data.chaosLevel = Mth.clamp(tag.getFloat("chaosLevel"), 0.0f, max);
@@ -196,6 +199,7 @@ public class EraSavedData extends SavedData {
         tag.putBoolean("firstStableEra", this.firstStableEra);
         tag.putBoolean("chaosLockBroken", this.chaosLockBroken);
         tag.putBoolean("singleStarMode", this.singleStarMode);
+        tag.putBoolean("singleStarTempOverride", this.singleStarTempOverride);
         tag.putInt("fastForwardTicks", this.fastForwardTicks);
         tag.putInt("greatRipTicks", this.greatRipTicks);
         tag.putInt("astralDecodeProgress", this.astralDecodeProgress);
@@ -339,6 +343,18 @@ public class EraSavedData extends SavedData {
         if (this.maintainerZones.remove(pos) != null) setDirty();
     }
 
+    public boolean isMinerProtectedByAutoMaintainer(ResourceLocation dim, BlockPos pos) {
+        String dimStr = dim.toString();
+        for (MaintainerZoneRecord z : this.maintainerZones.values()) {
+            if (z.active && z.dimension.equals(dimStr)) {
+                if (z.pos.distSqr(pos) <= (double) z.radius * z.radius) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public boolean isFirstStableEra() { return this.firstStableEra; }
     public void setFirstStableEra(boolean value) { this.firstStableEra = value; setDirty(); }
 
@@ -346,7 +362,19 @@ public class EraSavedData extends SavedData {
     public void setChaosLockBroken(boolean broken) { this.chaosLockBroken = broken; setDirty(); }
 
     public boolean isSingleStarMode() { return this.singleStarMode; }
-    public void setSingleStarMode(boolean singleStar) { this.singleStarMode = singleStar; setDirty(); }
+    public void setSingleStarMode(boolean singleStar) {
+        this.singleStarMode = singleStar;
+        if (!singleStar) {
+            this.singleStarTempOverride = false;
+        }
+        setDirty();
+    }
+
+    public boolean isSingleStarTempOverride() { return this.singleStarTempOverride; }
+    public void setSingleStarTempOverride(boolean override) {
+        this.singleStarTempOverride = this.singleStarMode && override;
+        setDirty();
+    }
 
     public int getFastForwardTicks() { return this.fastForwardTicks; }
     public void setFastForwardTicks(int ticks) { this.fastForwardTicks = Math.max(0, ticks); setDirty(); }

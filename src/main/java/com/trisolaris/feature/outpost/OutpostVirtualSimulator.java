@@ -56,10 +56,11 @@ public final class OutpostVirtualSimulator {
                 ResourceLocation dim = ResourceLocation.tryParse(rec.dimension);
                 if (dim != null && ServerConfig.isAffectedDimension(dim)) {
                     boolean sheltered = data.isMinerProtectedByShelter(dim, rec.pos);
+                    boolean autoMaintained = data.isMinerProtectedByAutoMaintainer(dim, rec.pos);
                     boolean thermalProtected = (CryoEra.ID.equals(eraId) && data.isInsideActiveThermalZone(dim, rec.pos, true))
                             || (ScorchEra.ID.equals(eraId) && data.isInsideActiveThermalZone(dim, rec.pos, false));
 
-                    if (!sheltered && !thermalProtected) {
+                    if (!sheltered && !autoMaintained && !thermalProtected) {
                         double p = ServerConfig.getOutpostFaultChancePerMinute() / 60.0;
                         if (rec.tier == 2) p *= 0.65;
                         else if (rec.tier >= 3) p *= 0.25;

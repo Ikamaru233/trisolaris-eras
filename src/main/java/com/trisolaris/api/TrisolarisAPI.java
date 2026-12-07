@@ -65,6 +65,7 @@ public final class TrisolarisAPI {
         ServerLevel overworld = level.getServer().overworld();
         EraSavedData d = EraSavedData.get(overworld);
         d.setSingleStarMode(enabled);
+        d.setSingleStarTempOverride(false);
         if (enabled) {
             GreatRipManager.stopGreatRip(overworld, d, false);
             EraManager.transitionToEra(overworld, d, StableEra.ID, false, true);

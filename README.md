@@ -122,17 +122,32 @@
   - **KubeJS（1.21.1）**：开箱调用 `com.trisolaris.api.TrisolarisAPI` 并监听 `EraChangeEvent.Pre/Post`、`ShelterCheckEvent`、`GreatRipFissureEvent.Pre`、`ResearchUnlockEvent`。
 
 ```javascript
-// kubejs/server_scripts/trisolaris_integration.js
+// kubejs/server_scripts/trisolaris_integration.js (Minecraft 1.21.1 + KubeJS)
+const KubeJSCompat = Java.loadClass('com.trisolaris.compat.KubeJSCompat')
 const TrisolarisAPI = Java.loadClass('com.trisolaris.api.TrisolarisAPI')
-const ResearchUnlockEvent = Java.loadClass('com.trisolaris.api.event.ResearchUnlockEvent')
 const ShelterCheckEvent = Java.loadClass('com.trisolaris.api.event.ShelterCheckEvent')
 
-NativeEvents.onEvent(ResearchUnlockEvent, event => {
+// 脚本顶部务必先清理旧回调，防止多次 /reload 重复触发
+KubeJSCompat.clearListeners()
+
+// 1. 监听全服科技解锁
+KubeJSCompat.onResearchUnlocked(event => {
+  const level = event.getLevel()
   if (event.getResearchIdString() === 'trisolaris_eras:single_star_ascension') {
-    event.getLevel().getServer().tell('§6[整合包] §e恒星系重塑工程完成，星际航行阶段已解锁！')
+    level.getServer().tell('§6[整合包] §e恒星系重塑工程完成，星际航行阶段已解锁！')
   }
 })
 
+// 2. 监听纪元切换，并调用 TrisolarisAPI 查询世界科技与单星状态
+KubeJSCompat.onEraChanged(event => {
+  const level = event.getLevel()
+  const era = TrisolarisAPI.getCurrentEraName(level)
+  const singleStar = TrisolarisAPI.isSingleStarMode(level)
+  const unlocked = TrisolarisAPI.isResearchUnlocked(level, 'biosphere_domes')
+  console.info(`[Trisolaris] Era=${era}, SingleStar=${singleStar}, Biosphere=${unlocked}`)
+})
+
+// 3. 跨模组防灾联动：穿戴外部太空头盔自动视为处于庇护态
 NativeEvents.onEvent(ShelterCheckEvent, event => {
   const player = event.getPlayer()
   if (player && player.headArmorItem.id === 'ad_astra:space_helmet') {

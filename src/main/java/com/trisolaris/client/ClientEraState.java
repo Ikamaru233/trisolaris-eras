@@ -15,6 +15,7 @@ public final class ClientEraState {
     private static float chaosLevel = 0.0f;
     private static boolean fastForwardActive = false;
     private static boolean singleStarMode = false;
+    private static boolean singleStarTempOverride = false;
     private static boolean chaosLockBroken = false;
     private static boolean greatRipActive = false;
     private static boolean forecastDecoded = false;
@@ -43,6 +44,7 @@ public final class ClientEraState {
             float chaos,
             boolean fastForward,
             boolean singleStar,
+            boolean singleStarOverride,
             boolean lockBroken,
             boolean greatRip,
             boolean decoded,
@@ -60,6 +62,7 @@ public final class ClientEraState {
         chaosLevel = chaos;
         fastForwardActive = fastForward;
         singleStarMode = singleStar;
+        singleStarTempOverride = singleStar && singleStarOverride;
         chaosLockBroken = lockBroken;
         greatRipActive = greatRip;
         forecastDecoded = decoded;
@@ -95,6 +98,7 @@ public final class ClientEraState {
         chaosLevel = 0.0f;
         fastForwardActive = false;
         singleStarMode = false;
+        singleStarTempOverride = false;
         chaosLockBroken = false;
         greatRipActive = false;
         forecastDecoded = false;
@@ -119,6 +123,7 @@ public final class ClientEraState {
     public static float getChaosLevel() { return chaosLevel; }
     public static boolean isFastForwardActive() { return fastForwardActive; }
     public static boolean isSingleStarMode() { return singleStarMode; }
+    public static boolean isSingleStarTempOverride() { return singleStarTempOverride; }
     public static boolean isChaosLockBroken() { return chaosLockBroken; }
     public static boolean isGreatRipActive() { return greatRipActive; }
     public static boolean isForecastDecoded() { return forecastDecoded; }
@@ -137,7 +142,7 @@ public final class ClientEraState {
     public static int getDehydrateCooldownEras() { return dehydrateCooldownEras; }
 
     public static float getOmenBlendFactor() {
-        if (singleStarMode || totalEraTicks <= 0) {
+        if ((singleStarMode && !singleStarTempOverride) || totalEraTicks <= 0) {
             return 0.0f;
         }
         float ratio = (float) remainingTicks / (float) totalEraTicks;

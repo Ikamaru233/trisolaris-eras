@@ -168,13 +168,14 @@ public class ThreeSunSkyRenderer extends DimensionSpecialEffects.OverworldEffect
             return true;
         }
 
-        boolean singleStar = ClientEraState.isSingleStarMode();
+        boolean singleStar = ClientEraState.isSingleStarMode() && !ClientEraState.isSingleStarTempOverride();
         boolean greatRip = ClientEraState.isGreatRipActive();
         float omen = (singleStar || greatRip) ? 0.0f : ClientEraState.getOmenBlendFactor();
 
         EraSkyProfile current = greatRip ? GREAT_RIP_PROFILE
                 : (singleStar ? SINGLE_STAR_PROFILE : profileFor(ClientEraState.getCurrentEraId()));
-        EraSkyProfile next = (singleStar || greatRip) ? current : profileFor(ClientEraState.getNextEraId());
+        EraSkyProfile next = (singleStar || greatRip) ? current
+                : (ClientEraState.isSingleStarMode() ? SINGLE_STAR_PROFILE : profileFor(ClientEraState.getNextEraId()));
 
         float tintR = Mth.lerp(omen, current.skyTintR, next.skyTintR);
         float tintG = Mth.lerp(omen, current.skyTintG, next.skyTintG);

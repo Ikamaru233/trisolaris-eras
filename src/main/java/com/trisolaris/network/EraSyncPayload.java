@@ -14,6 +14,7 @@ public record EraSyncPayload(
         float chaosLevel,
         boolean fastForwardActive,
         boolean singleStarMode,
+        boolean singleStarTempOverride,
         boolean chaosLockBroken,
         boolean greatRipActive,
         boolean forecastDecoded,
@@ -44,6 +45,7 @@ public record EraSyncPayload(
                     current, next, remaining, total, chaos,
                     (flags & 1) != 0,
                     (flags & 2) != 0,
+                    (flags & 128) != 0,
                     (flags & 4) != 0,
                     (flags & 8) != 0,
                     (flags & 16) != 0,
@@ -67,7 +69,8 @@ public record EraSyncPayload(
                     | (p.greatRipActive ? 8 : 0)
                     | (p.forecastDecoded ? 16 : 0)
                     | (p.soloProtected ? 32 : 0)
-                    | (p.chaosTelemetryUnlocked ? 64 : 0);
+                    | (p.chaosTelemetryUnlocked ? 64 : 0)
+                    | (p.singleStarTempOverride ? 128 : 0);
             buf.writeVarInt(flags);
             buf.writeFloat(p.lastChaosDelta);
             buf.writeVarInt(p.outpostAlertCount);

@@ -32,7 +32,7 @@ import java.util.HashSet;
 import java.util.List;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "3";
+    private static final String PROTOCOL_VERSION = "4";
 
     private ModNetwork() {
     }
@@ -59,9 +59,9 @@ public final class ModNetwork {
         context.enqueueWork(() -> ClientEraState.updateWorld(
                 payload.currentEraId(), payload.nextEraId(), payload.remainingTicks(), payload.totalEraTicks(),
                 payload.chaosLevel(), payload.fastForwardActive(), payload.singleStarMode(),
-                payload.chaosLockBroken(), payload.greatRipActive(), payload.forecastDecoded(),
-                payload.soloProtected(), payload.chaosTelemetryUnlocked(), payload.lastChaosDelta(),
-                payload.outpostAlertCount(), payload.totalFlops(), payload.astralDecodeProgress()
+                payload.singleStarTempOverride(), payload.chaosLockBroken(), payload.greatRipActive(),
+                payload.forecastDecoded(), payload.soloProtected(), payload.chaosTelemetryUnlocked(),
+                payload.lastChaosDelta(), payload.outpostAlertCount(), payload.totalFlops(), payload.astralDecodeProgress()
         ));
     }
 
@@ -220,9 +220,9 @@ public final class ModNetwork {
         return new EraSyncPayload(
                 data.getCurrentEraId(), data.getNextEraId(), data.getRemainingTicks(), data.getTotalEraTicks(),
                 data.getChaosLevel(), data.isFastForwardActive(), data.isSingleStarMode(),
-                data.isChaosLockBroken(), data.isGreatRipActive(), data.isForecastVisible(),
-                EraManager.isSoloProtected(online), telemetryUnlocked, data.getLastChaosDelta(),
-                data.getOutpostAlertCount(), data.getTotalFlops(), data.getAstralDecodeProgress()
+                data.isSingleStarTempOverride(), data.isChaosLockBroken(), data.isGreatRipActive(),
+                data.isForecastVisible(), EraManager.isSoloProtected(online), telemetryUnlocked,
+                data.getLastChaosDelta(), data.getOutpostAlertCount(), data.getTotalFlops(), data.getAstralDecodeProgress()
         );
     }
 
