@@ -211,18 +211,9 @@ public class ThreeSunSkyRenderer extends DimensionSpecialEffects.OverworldEffect
         float timeOfDay = level.getTimeOfDay(partialTick);
         float dayAngle = timeOfDay * 360.0f;
 
-        // Continuous unbounded day count prevents non-integer-speed suns from snapping at midnight;
-        // during perpetual-noon Scorch lock, anchor smoothly at exact zenith so client 20-tick time sync never twitches.
-        long rawDayTime = level.getDayTime();
-        long timeInDay = Math.floorMod(rawDayTime, 24000L);
-        boolean scorchNoonHold = ScorchEra.ID.equals(ClientEraState.getCurrentEraId())
-                && !ClientEraState.isFastForwardActive()
-                && !singleStar && !greatRip
-                && timeInDay >= 5920L && timeInDay <= 6080L;
-        double smoothTick = (!scorchNoonHold && level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)) ? (double) partialTick : 0.0;
-        double continuousDays = scorchNoonHold
-                ? Math.floor(rawDayTime / 24000.0)
-                : ((rawDayTime + smoothTick) / 24000.0 - 0.25);
+        // Continuous unbounded day count prevents non-integer-speed suns from snapping at midnight
+        double smoothTick = level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT) ? (double) partialTick : 0.0;
+        double continuousDays = (level.getDayTime() + smoothTick) / 24000.0 - 0.25;
 
         float starAlpha = Math.max(level.getStarBrightness(partialTick), minStars) * rainFade;
         if (starAlpha > 0.01f) {

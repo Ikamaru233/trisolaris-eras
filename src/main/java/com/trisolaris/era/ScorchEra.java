@@ -41,19 +41,7 @@ public final class ScorchEra implements Era {
 
     @Override
     public void onWorldTick(ServerLevel level, EraSavedData data) {
-        // Perpetual scorching high noon: pull afternoon smoothly back to zenith, or rapidly sweep night -> midday (6000)
-        long dayTime = level.getDayTime();
-        long timeOfDay = Math.floorMod(dayTime, 24000L);
-        if (timeOfDay < 4000L || timeOfDay > 8500L) {
-            level.setDayTime(dayTime + 120L);
-        } else if (timeOfDay < 5940L) {
-            level.setDayTime(dayTime + 20L);
-        } else if (timeOfDay > 6060L) {
-            level.setDayTime(dayTime - 20L);
-        } else if (level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DAYLIGHT)) {
-            // Gently hold sun at noon while keeping total world time advancing
-            level.setDayTime(dayTime - 1L);
-        }
+        // Keep world dayTime strictly monotonic for cross-mod compatibility; Scorch heats during daytime only.
     }
 
     @Override
@@ -78,7 +66,7 @@ public final class ScorchEra implements Era {
                 || ShelterHelper.hasFullAegisSet(player)
                 || data.isInsideActiveThermalZone(level.dimension().location(), player.blockPosition(), false);
 
-        boolean scorching = !protectedByRoofOrGear && !ShelterHelper.tryUseCoolingPack(player);
+        boolean scorching = level.isDay() && !protectedByRoofOrGear && !ShelterHelper.tryUseCoolingPack(player);
 
         float oldHeat = state.heatstroke();
         float newHeat = scorching
@@ -113,7 +101,7 @@ public final class ScorchEra implements Era {
         }
         ServerLevel overworld = level.getServer().overworld();
         EraSavedData data = EraSavedData.get(overworld);
-        if (!ID.equals(data.getCurrentEraId())) {
+        if (!ID.equals(data.getCurrentEraId()) || !level.isDay()) {
             return;
         }
         BlockPos pos = event.getPos();

@@ -13,12 +13,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * EMP Surge Era: high-frequency dry lightning storms.
@@ -132,7 +138,8 @@ public final class EmpEra implements Era {
     }
 
     /**
-     * Scatters Ender Pearl landing targets randomly during EMP Surge Era.
+     * Scatters Ender Pearl landing targets randomly during EMP Surge Era, strictly validating
+     * chunk load state and a safe 2-block-tall standable destination so players never suffocate in walls.
      */
     public static void onEnderPearlTeleport(EntityTeleportEvent.EnderPearl event) {
         if (!(event.getEntity().level() instanceof ServerLevel level) || !EraManager.isAffectedDimension(level)) {
@@ -142,9 +149,78 @@ public final class EmpEra implements Era {
         if (!ID.equals(data.getCurrentEraId())) {
             return;
         }
+
+        double origX = event.getTargetX();
+        double origY = event.getTargetY();
+        double origZ = event.getTargetZ();
+
         double offsetX = (level.random.nextDouble() - 0.5) * 28.0;
         double offsetZ = (level.random.nextDouble() - 0.5) * 28.0;
-        event.setTargetX(event.getTargetX() + offsetX);
-        event.setTargetZ(event.getTargetZ() + offsetZ);
+        int candX = Mth.floor(origX + offsetX);
+        int candZ = Mth.floor(origZ + offsetZ);
+        int baseY = Mth.floor(origY);
+
+        BlockPos candidateCheck = new BlockPos(candX, baseY, candZ);
+        if (!level.isLoaded(candidateCheck)) {
+            return;
+        }
+
+        BlockPos origPos = BlockPos.containing(origX, origY, origZ);
+        boolean origOpenSky = level.isLoaded(origPos) && level.canSeeSky(origPos);
+
+        BlockPos safePos = findSafeLandingPos(level, candX, baseY, candZ, origOpenSky);
+        if (safePos != null) {
+            event.setTargetX(safePos.getX() + 0.5);
+            event.setTargetY(safePos.getY());
+            event.setTargetZ(safePos.getZ() + 0.5);
+        }
+    }
+
+    @Nullable
+    private static BlockPos findSafeLandingPos(ServerLevel level, int x, int baseY, int z, boolean origOpenSky) {
+        if (origOpenSky) {
+            int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            BlockPos surfacePos = new BlockPos(x, surfaceY, z);
+            return isSafeStandPos(level, surfacePos) ? surfacePos : null;
+        }
+
+        for (int delta = 0; delta <= 8; delta++) {
+            BlockPos up = new BlockPos(x, baseY + delta, z);
+            if (isSafeStandPos(level, up)) {
+                return up;
+            }
+            if (delta > 0) {
+                BlockPos down = new BlockPos(x, baseY - delta, z);
+                if (isSafeStandPos(level, down)) {
+                    return down;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isSafeStandPos(ServerLevel level, BlockPos feetPos) {
+        BlockPos belowPos = feetPos.below();
+        BlockPos headPos = feetPos.above();
+        if (!level.isInWorldBounds(belowPos) || !level.isInWorldBounds(feetPos) || !level.isInWorldBounds(headPos)) {
+            return false;
+        }
+        BlockState below = level.getBlockState(belowPos);
+        BlockState feet = level.getBlockState(feetPos);
+        BlockState head = level.getBlockState(headPos);
+
+        if (below.getCollisionShape(level, belowPos).isEmpty() || isHazardous(below)) {
+            return false;
+        }
+        return feet.getCollisionShape(level, feetPos).isEmpty()
+                && head.getCollisionShape(level, headPos).isEmpty()
+                && !isHazardous(feet)
+                && !isHazardous(head);
+    }
+
+    private static boolean isHazardous(BlockState state) {
+        return state.getFluidState().is(FluidTags.LAVA)
+                || state.is(Blocks.LAVA)
+                || state.is(BlockTags.FIRE);
     }
 }

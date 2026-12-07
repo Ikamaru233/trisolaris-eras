@@ -80,6 +80,7 @@ public final class TrisolarisErasMod {
         NeoForge.EVENT_BUS.addListener(ResearchManager::onDatapackSync);
 
         // Gameplay bus listeners: DehydrationManager
+        NeoForge.EVENT_BUS.addListener(DehydrationManager::onEntityJoinLevel);
         NeoForge.EVENT_BUS.addListener(DehydrationManager::onLivingIncomingDamage);
         NeoForge.EVENT_BUS.addListener(DehydrationManager::onAttackEntity);
         NeoForge.EVENT_BUS.addListener(DehydrationManager::onBlockBreak);

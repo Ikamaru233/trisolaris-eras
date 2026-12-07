@@ -27,6 +27,7 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
@@ -121,10 +122,13 @@ public final class DehydrationManager {
         // Visual representation using vanilla Hay Block (zero custom 3D models)
         marker.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.HAY_BLOCK));
 
-        level.addFreshEntity(marker);
-
         String dimId = level.dimension().location().toString();
         PlayerStateAttachment.set(player, state.withDehydrated(marker.getUUID(), dimId, x, y, z));
+
+        if (!level.addFreshEntity(marker)) {
+            PlayerStateAttachment.set(player, state);
+            return false;
+        }
 
         player.setDeltaMovement(Vec3.ZERO);
         player.hurtMarked = true;
@@ -165,12 +169,14 @@ public final class DehydrationManager {
             player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, true, false, false));
         }
 
-        // Anchor position to prevent walking or knockback displacement
+        // Anchor position to prevent walking/knockback displacement while allowing <=0.35 vertical slab/stair settle
         if (state.hasAnchor()) {
             double dx = player.getX() - state.anchorX();
             double dy = player.getY() - state.anchorY();
             double dz = player.getZ() - state.anchorZ();
-            if (dx * dx + dy * dy + dz * dz > 0.04) {
+            boolean verticalExceeded = Math.abs(dy) > 0.35;
+            double effectiveDistSq = dx * dx + dz * dz + (verticalExceeded ? dy * dy : 0.0);
+            if (verticalExceeded || effectiveDistSq > 0.25) {
                 player.teleportTo(state.anchorX(), state.anchorY(), state.anchorZ());
             }
             if (player.getDeltaMovement().lengthSqr() > 1.0E-4) {
@@ -294,6 +300,40 @@ public final class DehydrationManager {
                 return;
             }
         }
+    }
+
+    /**
+     * Purges orphaned invulnerable dehydration ArmorStand markers left behind after an unclean server crash
+     * or chunk unload whenever their owner is offline, no longer dehydrated, or bound to a different marker UUID.
+     */
+    public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        if (!(event.getEntity() instanceof ArmorStand stand) || !stand.getTags().contains(MARKER_TAG)) {
+            return;
+        }
+        serverLevel.getServer().execute(() -> {
+            if (stand.isRemoved() || !stand.isAlive()) {
+                return;
+            }
+            if (!stand.getPersistentData().hasUUID(OWNER_UUID_KEY)) {
+                stand.discard();
+                return;
+            }
+            UUID ownerUuid = stand.getPersistentData().getUUID(OWNER_UUID_KEY);
+            ServerPlayer owner = serverLevel.getServer().getPlayerList().getPlayer(ownerUuid);
+            if (owner == null) {
+                stand.discard();
+                return;
+            }
+            PlayerStateAttachment.PlayerStateData ownerState = PlayerStateAttachment.get(owner);
+            boolean matchesOwner = ownerState.dehydrated()
+                    && stand.getUUID().equals(ownerState.markerEntityUuid().orElse(null));
+            if (!matchesOwner) {
+                stand.discard();
+            }
+        });
     }
 
     public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
