@@ -3,6 +3,8 @@ package com.trisolaris.era;
 import com.trisolaris.TrisolarisErasMod;
 import com.trisolaris.api.event.ShelterCheckEvent;
 import com.trisolaris.block.OrientableMachineBlock;
+import com.trisolaris.compat.CompatManager;
+import com.trisolaris.compat.CuriosCompat;
 import com.trisolaris.data.EraSavedData;
 import com.trisolaris.data.PlayerStateAttachment;
 import com.trisolaris.feature.survival.ThermalCompressorBlockEntity;
@@ -22,6 +24,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -37,6 +40,8 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class ShelterHelper {
     private static final int CHARGE_PER_COAL = 30;
     private static final int CHARGE_PER_COOLING_CAPSULE = 45;
+    public static final int AEGIS_NIGHT_VISION_DURATION = 320;
+    private static final int AEGIS_NIGHT_VISION_REFRESH_THRESHOLD = 260;
 
     private static final ResourceLocation SET_SPEED_MOD =
             ResourceLocation.fromNamespaceAndPath(TrisolarisErasMod.MODID, "armor_set_speed");
@@ -85,7 +90,7 @@ public final class ShelterHelper {
                 && player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.GRAVITY_BOOTS.get());
     }
 
-    public static boolean hasFullAegisSet(ServerPlayer player) {
+    public static boolean hasFullAegisSet(Player player) {
         return player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.AEGIS_HELMET.get())
                 && player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.AEGIS_CHESTPLATE.get())
                 && player.getItemBySlot(EquipmentSlot.LEGS).is(ModItems.AEGIS_LEGGINGS.get())
@@ -134,10 +139,24 @@ public final class ShelterHelper {
             }
         }
 
-        // Full Aegis Suit grants crisp Night Vision during Eclipse Miasma
-        if (aegis && EclipseEra.ID.equals(activeEraId)) {
-            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false, false));
+        // Full Aegis Suit grants flicker-free Night Vision across all eras/dimensions (toggleable via keybind)
+        boolean nightVisionEnabled = aegis && PlayerStateAttachment.get(player).aegisNightVision();
+        MobEffectInstance existingNv = player.getEffect(MobEffects.NIGHT_VISION);
+        if (nightVisionEnabled) {
+            if (existingNv == null || existingNv.getDuration() <= AEGIS_NIGHT_VISION_REFRESH_THRESHOLD) {
+                player.addEffect(new MobEffectInstance(
+                        MobEffects.NIGHT_VISION, AEGIS_NIGHT_VISION_DURATION, 0, true, false, true));
+            }
+        } else if (isAegisManagedNightVision(existingNv)) {
+            player.removeEffect(MobEffects.NIGHT_VISION);
         }
+    }
+
+    private static boolean isAegisManagedNightVision(MobEffectInstance effect) {
+        return effect != null
+                && effect.isAmbient()
+                && !effect.isVisible()
+                && effect.getDuration() <= AEGIS_NIGHT_VISION_DURATION;
     }
 
     public static boolean wearsGravityBoots(ServerPlayer player) {
@@ -180,44 +199,85 @@ public final class ShelterHelper {
     }
 
     /**
-     * Consumes buffered heat or 1 Coal/Charcoal in inventory if the player carries a Pocket Warmer.
+     * Consumes buffered heat or 1 Coal/Charcoal in inventory if the player carries a Pocket Warmer
+     * (in a Curios belt/charm slot when Curios is installed, or in regular inventory).
      */
     public static boolean tryUsePocketWarmer(ServerPlayer player) {
-        ItemStack warmer = findItemInInventory(player, ModItems.POCKET_WARMER.get());
-        if (warmer.isEmpty()) {
-            return false;
-        }
-        int charge = warmer.getOrDefault(ModDataComponents.THERMAL_CHARGE.get(), 0);
-        if (charge > 0) {
-            warmer.set(ModDataComponents.THERMAL_CHARGE.get(), charge - 1);
-            player.getInventory().setChanged();
-            return true;
-        }
-        if (consumeFuel(player, stack -> stack.is(ItemTags.COALS) || stack.is(Items.COAL) || stack.is(Items.CHARCOAL))) {
-            warmer.set(ModDataComponents.THERMAL_CHARGE.get(), CHARGE_PER_COAL - 1);
-            player.getInventory().setChanged();
-            return true;
-        }
-        return false;
+        return tryUseThermalGear(
+                player,
+                ModItems.POCKET_WARMER.get(),
+                CHARGE_PER_COAL,
+                stack -> stack.is(ItemTags.COALS) || stack.is(Items.COAL) || stack.is(Items.CHARCOAL)
+        );
     }
 
     /**
-     * Consumes buffered cooling or 1 Cooling Capsule in inventory if the player carries a Cooling Pack.
+     * Consumes buffered cooling or 1 Cooling Capsule in inventory if the player carries a Cooling Pack
+     * (in a Curios belt/charm slot when Curios is installed, or in regular inventory).
      */
     public static boolean tryUseCoolingPack(ServerPlayer player) {
-        ItemStack pack = findItemInInventory(player, ModItems.COOLING_PACK.get());
-        if (pack.isEmpty()) {
+        return tryUseThermalGear(
+                player,
+                ModItems.COOLING_PACK.get(),
+                CHARGE_PER_COOLING_CAPSULE,
+                stack -> stack.is(ModItems.COOLING_CAPSULE.get())
+        );
+    }
+
+    private static boolean tryUseThermalGear(
+            ServerPlayer player,
+            Item gearItem,
+            int chargePerFuel,
+            java.util.function.Predicate<ItemStack> fuelPredicate
+    ) {
+        if (CompatManager.isCuriosLoaded()) {
+            CuriosCompat.CurioGearHandle curioGear = CuriosCompat.findThermalGear(player, gearItem);
+            if (curioGear != null
+                    && consumeOrRefuelThermalGear(
+                            player,
+                            curioGear.stack(),
+                            chargePerFuel,
+                            fuelPredicate,
+                            curioGear.markDirtyAndSync(),
+                            false)) {
+                return true;
+            }
+        }
+
+        ItemStack invGear = findItemInInventory(player, gearItem);
+        if (invGear.isEmpty()) {
             return false;
         }
-        int charge = pack.getOrDefault(ModDataComponents.THERMAL_CHARGE.get(), 0);
+        return consumeOrRefuelThermalGear(
+                player,
+                invGear,
+                chargePerFuel,
+                fuelPredicate,
+                () -> player.getInventory().setChanged(),
+                true);
+    }
+
+    private static boolean consumeOrRefuelThermalGear(
+            ServerPlayer player,
+            ItemStack gear,
+            int chargePerFuel,
+            java.util.function.Predicate<ItemStack> fuelPredicate,
+            Runnable markGearDirtyAndSync,
+            boolean gearInPlayerInventory
+    ) {
+        int charge = gear.getOrDefault(ModDataComponents.THERMAL_CHARGE.get(), 0);
         if (charge > 0) {
-            pack.set(ModDataComponents.THERMAL_CHARGE.get(), charge - 1);
-            player.getInventory().setChanged();
+            gear.set(ModDataComponents.THERMAL_CHARGE.get(), charge - 1);
+            markGearDirtyAndSync.run();
             return true;
         }
-        if (consumeFuel(player, stack -> stack.is(ModItems.COOLING_CAPSULE.get()))) {
-            pack.set(ModDataComponents.THERMAL_CHARGE.get(), CHARGE_PER_COOLING_CAPSULE - 1);
-            player.getInventory().setChanged();
+        if (consumeFuel(player, fuelPredicate)) {
+            gear.set(ModDataComponents.THERMAL_CHARGE.get(), chargePerFuel - 1);
+            markGearDirtyAndSync.run();
+            if (!gearInPlayerInventory) {
+                // Fuel was consumed from player inventory while the gear is equipped in Curios
+                player.getInventory().setChanged();
+            }
             return true;
         }
         return false;

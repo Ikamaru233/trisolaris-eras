@@ -6,7 +6,9 @@ import com.trisolaris.era.CryoEra;
 import com.trisolaris.era.EclipseEra;
 import com.trisolaris.era.EmpEra;
 import com.trisolaris.era.ScorchEra;
+import com.trisolaris.era.ShelterHelper;
 import com.trisolaris.era.ZeroGEra;
+import com.trisolaris.network.ToggleAegisNightVisionPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -17,6 +19,7 @@ import net.minecraft.util.RandomSource;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Client-side atmospheric fog shifts for all 6 Eras + Great Rip, camera seismic shake, and ambient era particles.
@@ -84,7 +87,20 @@ public final class ClientVisualEvents {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         LocalPlayer player = mc.player;
-        if (level == null || player == null || mc.isPaused() || !isAffectedClientDimension(level)) {
+        if (level == null || player == null || mc.isPaused()) {
+            return;
+        }
+
+        // Handle Aegis Suit Night Vision toggle across ALL dimensions (Overworld, Nether, End, modded)
+        boolean togglePressed = false;
+        while (TrisolarisErasClient.TOGGLE_AEGIS_NIGHT_VISION.consumeClick()) {
+            togglePressed = true;
+        }
+        if (togglePressed && mc.screen == null && ShelterHelper.hasFullAegisSet(player)) {
+            PacketDistributor.sendToServer(ToggleAegisNightVisionPayload.INSTANCE);
+        }
+
+        if (!isAffectedClientDimension(level)) {
             return;
         }
 

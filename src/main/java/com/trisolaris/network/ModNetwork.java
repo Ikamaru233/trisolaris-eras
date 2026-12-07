@@ -8,6 +8,7 @@ import com.trisolaris.config.ServerConfig;
 import com.trisolaris.data.EraSavedData;
 import com.trisolaris.data.PlayerStateAttachment;
 import com.trisolaris.era.EraManager;
+import com.trisolaris.era.ShelterHelper;
 import com.trisolaris.feature.endgame.StellarManipulatorBlockEntity;
 import com.trisolaris.feature.outpost.AutoMaintainerBlockEntity;
 import com.trisolaris.feature.outpost.OutpostMinerBlockEntity;
@@ -32,7 +33,7 @@ import java.util.HashSet;
 import java.util.List;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "5";
+    private static final String PROTOCOL_VERSION = "6";
 
     private ModNetwork() {
     }
@@ -53,6 +54,7 @@ public final class ModNetwork {
         registrar.playToServer(AlmanacBroadcastPayload.TYPE, AlmanacBroadcastPayload.STREAM_CODEC, ModNetwork::handleAlmanacBroadcast);
         registrar.playToServer(ResearchSelectPayload.TYPE, ResearchSelectPayload.STREAM_CODEC, ModNetwork::handleResearchSelect);
         registrar.playToServer(StellarControlPayload.TYPE, StellarControlPayload.STREAM_CODEC, ModNetwork::handleStellarControl);
+        registrar.playToServer(ToggleAegisNightVisionPayload.TYPE, ToggleAegisNightVisionPayload.STREAM_CODEC, ModNetwork::handleToggleAegisNightVision);
     }
 
     private static void handleEraSync(EraSyncPayload payload, IPayloadContext context) {
@@ -159,6 +161,25 @@ public final class ModNetwork {
                     case StellarControlPayload.ACTION_BREAK_LOCK -> sm.handleBreakChaosLock(sp);
                 }
             }
+        });
+    }
+
+    private static void handleToggleAegisNightVision(ToggleAegisNightVisionPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer sp)) return;
+            if (!ShelterHelper.hasFullAegisSet(sp)) return;
+            PlayerStateAttachment.PlayerStateData current = PlayerStateAttachment.get(sp);
+            boolean next = !current.aegisNightVision();
+            PlayerStateAttachment.set(sp, current.withAegisNightVision(next));
+            EraSavedData data = EraSavedData.get(sp.server.overworld());
+            ShelterHelper.syncArmorSetBonuses(sp, data.getCurrentEraId());
+            sp.displayClientMessage(
+                    Component.translatable(next
+                                    ? "message.trisolaris_eras.aegis_night_vision.on"
+                                    : "message.trisolaris_eras.aegis_night_vision.off")
+                            .withStyle(next ? ChatFormatting.AQUA : ChatFormatting.GRAY),
+                    true
+            );
         });
     }
 

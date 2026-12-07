@@ -51,11 +51,12 @@ public final class PlayerStateAttachment {
             double anchorX,
             double anchorY,
             double anchorZ,
-            int sneakWakeTicks
+            int sneakWakeTicks,
+            boolean aegisNightVision
     ) {
         public static final PlayerStateData DEFAULT = new PlayerStateData(
                 0.0f, 0.0f, 0.0f, 0,
-                false, 0, Optional.empty(), false, "", 0.0, 0.0, 0.0, 0
+                false, 0, Optional.empty(), false, "", 0.0, 0.0, 0.0, 0, true
         );
 
         public static final Codec<PlayerStateData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -71,7 +72,8 @@ public final class PlayerStateAttachment {
                 Codec.DOUBLE.optionalFieldOf("anchor_x", 0.0).forGetter(PlayerStateData::anchorX),
                 Codec.DOUBLE.optionalFieldOf("anchor_y", 0.0).forGetter(PlayerStateData::anchorY),
                 Codec.DOUBLE.optionalFieldOf("anchor_z", 0.0).forGetter(PlayerStateData::anchorZ),
-                Codec.INT.optionalFieldOf("sneak_wake_ticks", 0).forGetter(PlayerStateData::sneakWakeTicks)
+                Codec.INT.optionalFieldOf("sneak_wake_ticks", 0).forGetter(PlayerStateData::sneakWakeTicks),
+                Codec.BOOL.optionalFieldOf("aegis_night_vision", true).forGetter(PlayerStateData::aegisNightVision)
         ).apply(instance, PlayerStateData::new));
 
         public boolean hasRespawnGrace() {
@@ -80,42 +82,47 @@ public final class PlayerStateAttachment {
 
         public PlayerStateData withHypothermia(float value) {
             return new PlayerStateData(Mth.clamp(value, 0.0f, 100.0f), heatstroke, staticCharge, respawnGraceTicks,
-                    dehydrated, dehydrateCooldownEras, markerEntityUuid, hasAnchor, anchorDimension, anchorX, anchorY, anchorZ, sneakWakeTicks);
+                    dehydrated, dehydrateCooldownEras, markerEntityUuid, hasAnchor, anchorDimension, anchorX, anchorY, anchorZ, sneakWakeTicks, aegisNightVision);
         }
 
         public PlayerStateData withHeatstroke(float value) {
             return new PlayerStateData(hypothermia, Mth.clamp(value, 0.0f, 100.0f), staticCharge, respawnGraceTicks,
-                    dehydrated, dehydrateCooldownEras, markerEntityUuid, hasAnchor, anchorDimension, anchorX, anchorY, anchorZ, sneakWakeTicks);
+                    dehydrated, dehydrateCooldownEras, markerEntityUuid, hasAnchor, anchorDimension, anchorX, anchorY, anchorZ, sneakWakeTicks, aegisNightVision);
         }
 
         public PlayerStateData withStaticCharge(float value) {
             return new PlayerStateData(hypothermia, heatstroke, Mth.clamp(value, 0.0f, 100.0f), respawnGraceTicks,
-                    dehydrated, dehydrateCooldownEras, markerEntityUuid, hasAnchor, anchorDimension, anchorX, anchorY, anchorZ, sneakWakeTicks);
+                    dehydrated, dehydrateCooldownEras, markerEntityUuid, hasAnchor, anchorDimension, anchorX, anchorY, anchorZ, sneakWakeTicks, aegisNightVision);
         }
 
         public PlayerStateData withRespawnGraceTicks(int ticks) {
             return new PlayerStateData(hypothermia, heatstroke, staticCharge, Math.max(0, ticks),
-                    dehydrated, dehydrateCooldownEras, markerEntityUuid, hasAnchor, anchorDimension, anchorX, anchorY, anchorZ, sneakWakeTicks);
+                    dehydrated, dehydrateCooldownEras, markerEntityUuid, hasAnchor, anchorDimension, anchorX, anchorY, anchorZ, sneakWakeTicks, aegisNightVision);
         }
 
         public PlayerStateData withDehydrated(UUID markerUuid, String dimId, double x, double y, double z) {
             return new PlayerStateData(hypothermia, heatstroke, staticCharge, respawnGraceTicks,
-                    true, dehydrateCooldownEras, Optional.of(markerUuid), true, dimId, x, y, z, 0);
+                    true, dehydrateCooldownEras, Optional.of(markerUuid), true, dimId, x, y, z, 0, aegisNightVision);
         }
 
         public PlayerStateData withRehydrated(int newCooldownEras) {
             return new PlayerStateData(hypothermia, heatstroke, staticCharge, respawnGraceTicks,
-                    false, Math.max(0, newCooldownEras), Optional.empty(), false, "", 0.0, 0.0, 0.0, 0);
+                    false, Math.max(0, newCooldownEras), Optional.empty(), false, "", 0.0, 0.0, 0.0, 0, aegisNightVision);
         }
 
         public PlayerStateData withCooldownEras(int cooldownEras) {
             return new PlayerStateData(hypothermia, heatstroke, staticCharge, respawnGraceTicks,
-                    dehydrated, Math.max(0, cooldownEras), markerEntityUuid, hasAnchor, anchorDimension, anchorX, anchorY, anchorZ, sneakWakeTicks);
+                    dehydrated, Math.max(0, cooldownEras), markerEntityUuid, hasAnchor, anchorDimension, anchorX, anchorY, anchorZ, sneakWakeTicks, aegisNightVision);
         }
 
         public PlayerStateData withSneakWakeTicks(int ticks) {
             return new PlayerStateData(hypothermia, heatstroke, staticCharge, respawnGraceTicks,
-                    dehydrated, dehydrateCooldownEras, markerEntityUuid, hasAnchor, anchorDimension, anchorX, anchorY, anchorZ, Math.max(0, ticks));
+                    dehydrated, dehydrateCooldownEras, markerEntityUuid, hasAnchor, anchorDimension, anchorX, anchorY, anchorZ, Math.max(0, ticks), aegisNightVision);
+        }
+
+        public PlayerStateData withAegisNightVision(boolean enabled) {
+            return new PlayerStateData(hypothermia, heatstroke, staticCharge, respawnGraceTicks,
+                    dehydrated, dehydrateCooldownEras, markerEntityUuid, hasAnchor, anchorDimension, anchorX, anchorY, anchorZ, sneakWakeTicks, enabled);
         }
 
         public PlayerStateData resetOnRespawn() {
@@ -123,7 +130,8 @@ public final class PlayerStateAttachment {
                     0.0f, 0.0f, 0.0f,
                     ServerConfig.getRespawnGraceTicks(),
                     false, this.dehydrateCooldownEras,
-                    Optional.empty(), false, "", 0.0, 0.0, 0.0, 0
+                    Optional.empty(), false, "", 0.0, 0.0, 0.0, 0,
+                    this.aegisNightVision
             );
         }
     }

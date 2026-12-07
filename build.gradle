@@ -26,6 +26,13 @@ repositories {
             includeGroup "maven.modrinth"
         }
     }
+    maven {
+        name = "Illusive Soulworks"
+        url = "https://maven.theillusivec4.top/"
+        content {
+            includeGroup "top.theillusivec4.curios"
+        }
+    }
 }
 
 base {
@@ -85,6 +92,7 @@ configurations {
 
 dependencies {
     compileOnly "maven.modrinth:jade:15.10.6+neoforge"
+    compileOnly "top.theillusivec4.curios:curios-neoforge:9.6.0+1.21.1:api"
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

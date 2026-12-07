@@ -7,6 +7,8 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.trisolaris.compat.CompatManager;
+import com.trisolaris.compat.CuriosCompat;
 import com.trisolaris.feature.endgame.StellarManipulatorBlockEntity;
 import com.trisolaris.network.ZoneSyncPayload;
 import com.trisolaris.registry.ModItems;
@@ -41,7 +43,11 @@ public final class RangeOverlayRenderer {
             return true;
         }
         ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
-        return head.is(ModItems.STELLAR_GOGGLES.get());
+        if (head.is(ModItems.STELLAR_GOGGLES.get())) {
+            return true;
+        }
+        return CompatManager.isCuriosLoaded()
+                && CuriosCompat.hasEquippedCurio(player, ModItems.STELLAR_GOGGLES.get());
     }
 
     public static void onRenderLevelStage(RenderLevelStageEvent event) {

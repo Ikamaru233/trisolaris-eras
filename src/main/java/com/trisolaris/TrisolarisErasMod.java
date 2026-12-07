@@ -94,9 +94,9 @@ public final class TrisolarisErasMod {
         // OP debug commands
         NeoForge.EVENT_BUS.addListener(EraCommands::onRegisterCommands);
 
-        // Soft-dependency integrations (KubeJS, Easy Villagers, Jade)
+        // Soft-dependency integrations (KubeJS, Easy Villagers, Jade, Curios)
         CompatManager.init();
 
-        LOGGER.info("Trisolaris Eras v1.1 initialized.");
+        LOGGER.info("Trisolaris Eras v1.2.0 initialized.");
     }
 }
